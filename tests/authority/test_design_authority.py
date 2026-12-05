@@ -9,6 +9,7 @@ import copy
 import importlib.util
 import json
 import pathlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -89,8 +90,44 @@ class EvidenceTests(unittest.TestCase):
                         self.assertEqual(value["scope"]["test_mock"], expected)
                         self.assertEqual(value["scope"]["flash_hil_electrical_timing"], "not_run")
                         self.assertEqual(value["scope"]["target_pwm_register_mock"], "not_run")
+                        self.assertEqual(value["artifacts"][0]["elf_footprint"]["status"], "not_elf32_le")
                         if expected == "not_run":
                             self.assertEqual(value["gate"], "EXACT_DEVICE_COMPILE_LINK_ONLY")
+
+    def test_elf32_footprint_parser(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            header = (
+                b"\x7fELF"
+                + bytes([1, 1, 1])
+                + bytes(9)
+                + struct.pack("<HHIIIIIHHHHHH", 2, 40, 1, 0, 0, 52, 0, 52, 0, 0, 40, 5, 0)
+            )
+            sections = b"".join([
+                struct.pack("<10I", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                struct.pack("<10I", 0, 1, 0x6, 0, 0, 1234, 0, 0, 0, 0),
+                struct.pack("<10I", 0, 1, 0x2, 0, 0, 256, 0, 0, 0, 0),
+                struct.pack("<10I", 0, 1, 0x3, 0, 0, 64, 0, 0, 0, 0),
+                struct.pack("<10I", 0, 8, 0x3, 0, 0, 128, 0, 0, 0, 0),
+            ])
+            valid_elf = root / "valid.elf"
+            valid_elf.write_bytes(header + sections)
+            self.assertEqual(
+                mcu.parse_elf32_footprint(valid_elf),
+                {
+                    "status": "parsed",
+                    "alloc_exec_bytes": 1234,
+                    "alloc_rodata_bytes": 256,
+                    "alloc_data_bytes": 64,
+                    "alloc_bss_bytes": 128,
+                },
+            )
+            truncated = root / "truncated.elf"
+            truncated.write_bytes(header)
+            self.assertEqual(mcu.parse_elf32_footprint(truncated), {"status": "truncated_elf"})
+            not_elf = root / "not.elf"
+            not_elf.write_bytes(b"NOT ELF")
+            self.assertEqual(mcu.parse_elf32_footprint(not_elf), {"status": "not_elf32_le"})
 
     def test_failed_build_removes_stale_success(self):
         with tempfile.TemporaryDirectory() as name, patch.object(mcu, "ROOT", pathlib.Path(name)):
