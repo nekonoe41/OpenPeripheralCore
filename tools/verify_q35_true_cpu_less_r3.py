@@ -284,11 +284,11 @@ def main() -> None:
     require_regex(checks, "model known field validation", model,
                   r"bad_magic.*bad_flags.*bad_version.*bad_reserved.*bad_crc")
     require_regex(checks, "engine exact frame length", engine,
-                  r"count_at_frame_end\s*==\s*7'd64")
+                  r"rx_count\s*==\s*7'd63.*rx_count\s*==\s*7'd64")
     require_regex(checks, "engine command CRC", engine,
                   r"crc8_next_bit.*rx_crc.*rx_crc_match")
     require_regex(checks, "engine version validation", engine,
-                  r"assembled_rx_byte\s*!=\s*PROTOCOL_VERSION")
+                  r"mosi_bit\s*!=\s*select_msb_bit\(PROTOCOL_VERSION")
     require_regex(checks, "engine timeout invalidates active command", engine,
                   r"frame_active\s*&&\s*!frame_end_pulse.*response_abort\s*<=\s*1'b1")
     require_regex(checks, "engine abort blocks command commit", engine,
@@ -302,7 +302,7 @@ def main() -> None:
     require_regex(checks, "engine response CRC online", engine,
                   r"tx_crc_if_sampled.*rx_count\s*<\s*7'd56")
     require_regex(checks, "engine abort corrupts response CRC", engine,
-                  r"response_abort.*~tx_crc")
+                  r"tx_in_crc.*response_abort\s*\?\s*~tx_payload_bit")
     require_regex(checks, "frontend synchronizes raw SPI", frontend,
                   r"ss_meta.*ss_sync.*sck_meta.*sck_sync.*mosi_meta.*mosi_sync")
     require_regex(checks, "top binds final engine", top,
@@ -382,7 +382,7 @@ def main() -> None:
     }
     output = args.output or build / "architecture-evidence.json"
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    output.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(output)
 
     if failed:
