@@ -20,6 +20,8 @@ void mock_native_reset(void)
     mock_native.wdt_status = MCU_HAL_OK;
 }
 
+/* Allow the focused GPIO regression to supply its own multi-pin fixture. */
+#ifndef MCU_HAL_TEST_EXTERNAL_GPIO
 mcu_hal_status_t mcu_hal_gpio_configure(
     mcu_hal_gpio_t pin,
     const mcu_hal_gpio_config_t *config)
@@ -52,6 +54,8 @@ mcu_hal_status_t mcu_hal_gpio_read(mcu_hal_gpio_t pin, bool *level)
     *level = mock_native.gpio_level;
     return MCU_HAL_OK;
 }
+
+#endif
 
 mcu_hal_status_t mcu_hal_spi_open(
     uint8_t bus,

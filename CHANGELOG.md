@@ -32,6 +32,8 @@ recorded here. Published releases are created only from an approved snapshot.
 - Select the PIC32CM normal extender board provider explicitly rather than using
   a weak linker definition, to support Windows/MinGW without changing the
   fail-closed default or evaluation board behavior.
+- Link the full GPIO compatibility regression against explicit native mocks
+  instead of relying on ELF linker garbage collection.
 - Show the project banner and live CI links in both entry-point READMEs.
 - Gate the first prerelease on the same commit passing host and vendor CI.
 

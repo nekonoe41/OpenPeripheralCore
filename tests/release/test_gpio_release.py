@@ -1,4 +1,4 @@
-"""Compile the full compatibility source with native GPIO stubs in two modes."""
+"""Link the full compatibility source with explicit native mocks in two modes."""
 from __future__ import annotations
 import os
 import pathlib
@@ -18,12 +18,14 @@ class GpioReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             for sequential in (0, 1):
                 with self.subTest(sequential=sequential):
-                    output = pathlib.Path(directory) / f"gpio-{sequential}"
+                    suffix = ".exe" if os.name == "nt" else ""
+                    output = pathlib.Path(directory) / f"gpio-{sequential}{suffix}"
                     args = [*compiler, "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+                            "-DMCU_HAL_TEST_EXTERNAL_GPIO",
                             f"-DMCU_HAL_STM32_ALLOW_SEQUENTIAL_GPIO_MASKS={sequential}",
-                            "-Iinclude", "-Icompat/stm32-hal/include",
+                            "-Iinclude", "-Icompat/stm32-hal/include", "-Itests/compat",
                             "compat/stm32-hal/src/stm32_hal_compat.c",
+                            "tests/compat/mock_native.c", "src/core/time.c",
                             "tests/release/test_gpio_release.c", "-o", str(output)]
                     subprocess.run(args, cwd=ROOT, check=True, timeout=90)
                     subprocess.run([str(output)], cwd=ROOT, check=True, timeout=15)
