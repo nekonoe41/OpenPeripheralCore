@@ -381,7 +381,6 @@ static mcu_hal_status_t milliseconds_to_ticks(
     mcu_hal_tick_t *ticks)
 {
     uint32_t resolution_us;
-    uint64_t duration_us;
     uint64_t count;
 
     if (ticks == NULL || !mcu_hal_time_is_bound()) {
@@ -400,8 +399,14 @@ static mcu_hal_status_t milliseconds_to_ticks(
         return MCU_HAL_EINVAL;
     }
 
-    duration_us = (uint64_t)milliseconds * UINT64_C(1000);
-    count = (duration_us + resolution_us - 1u) / resolution_us;
+    if (resolution_us == UINT32_C(1000)) {
+        count = (uint64_t)milliseconds;
+    } else if (resolution_us == UINT32_C(100)) {
+        count = (uint64_t)milliseconds * UINT64_C(10);
+    } else {
+        const uint64_t duration_us = (uint64_t)milliseconds * UINT64_C(1000);
+        count = (duration_us + resolution_us - 1u) / resolution_us;
+    }
     if (count == 0u) {
         count = 1u;
     }
@@ -424,6 +429,7 @@ uint32_t HAL_GetTick(void)
     mcu_hal_tick_t now;
     uint32_t resolution;
     uint64_t elapsed_us;
+    uint64_t delta_ms;
 
     s_last_status = mcu_hal_time_now(&now);
     if (s_last_status != MCU_HAL_OK) {
@@ -431,9 +437,15 @@ uint32_t HAL_GetTick(void)
     }
     resolution = mcu_hal_time_resolution_us();
     if (!s_tick_valid) {
-        elapsed_us = (uint64_t)now * resolution;
-        s_tick_milliseconds = (uint32_t)(elapsed_us / UINT64_C(1000));
-        s_tick_remainder_us = (uint32_t)(elapsed_us % UINT64_C(1000));
+        if (resolution == UINT32_C(1000)) {
+            s_tick_milliseconds = now;
+            s_tick_remainder_us = 0u;
+        } else {
+            elapsed_us = (uint64_t)now * resolution;
+            delta_ms = elapsed_us / UINT64_C(1000);
+            s_tick_milliseconds = (uint32_t)delta_ms;
+            s_tick_remainder_us = (uint32_t)(elapsed_us - (delta_ms * UINT64_C(1000)));
+        }
         s_tick_resolution = resolution;
         s_tick_valid = true;
     } else {
@@ -443,10 +455,15 @@ uint32_t HAL_GetTick(void)
         }
         /* Caller serialization and at least one sample per native wrap are
          * required. Preserve fractional milliseconds across native wrap. */
-        elapsed_us = (uint64_t)mcu_hal_elapsed(now, s_tick_last_native) *
-                     resolution + s_tick_remainder_us;
-        s_tick_milliseconds += (uint32_t)(elapsed_us / UINT64_C(1000));
-        s_tick_remainder_us = (uint32_t)(elapsed_us % UINT64_C(1000));
+        if (resolution == UINT32_C(1000)) {
+            s_tick_milliseconds += mcu_hal_elapsed(now, s_tick_last_native);
+        } else {
+            elapsed_us = (uint64_t)mcu_hal_elapsed(now, s_tick_last_native) *
+                         resolution + s_tick_remainder_us;
+            delta_ms = elapsed_us / UINT64_C(1000);
+            s_tick_milliseconds += (uint32_t)delta_ms;
+            s_tick_remainder_us = (uint32_t)(elapsed_us - (delta_ms * UINT64_C(1000)));
+        }
     }
     s_tick_last_native = now;
     return s_tick_milliseconds;
@@ -518,7 +535,12 @@ static bool gpio_mode_to_config(
 
 void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init)
 {
+    gpio_binding_t *matched[16];
+    size_t count = 0u;
+    size_t index;
     uint32_t bit;
+    mcu_hal_gpio_config_t base_config;
+    bool has_generic = false;
 
     if (port == NULL || init == NULL || init->Pin == 0u ||
         (init->Pin & ~UINT32_C(0xffff)) != 0u) {
@@ -529,8 +551,7 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init)
     /* Init is per-pin; preflight all bindings before configuration effects. */
     for (bit = 0u; bit < 16u; ++bit) {
         const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        const gpio_binding_t *binding;
-        mcu_hal_gpio_config_t config;
+        gpio_binding_t *binding;
         if ((init->Pin & mask) == 0u) {
             continue;
         }
@@ -544,43 +565,29 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init)
                 s_last_status = MCU_HAL_EBUSY;
                 return;
             }
-        } else if (!gpio_mode_to_config(init, &config)) {
-            s_last_status = init->Pull == GPIO_PULLDOWN ? MCU_HAL_ENOTSUP : MCU_HAL_EINVAL;
-            return;
+        } else {
+            if (!has_generic) {
+                if (!gpio_mode_to_config(init, &base_config)) {
+                    s_last_status = init->Pull == GPIO_PULLDOWN ?
+                        MCU_HAL_ENOTSUP : MCU_HAL_EINVAL;
+                    return;
+                }
+                has_generic = true;
+            }
         }
+        matched[count++] = binding;
     }
 
-    for (bit = 0u; bit < 16u; ++bit) {
-        const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        gpio_binding_t *binding;
+    for (index = 0u; index < count; ++index) {
+        gpio_binding_t *binding = matched[index];
         mcu_hal_gpio_config_t config;
 
-        if ((init->Pin & mask) == 0u) {
+        if (binding->role == MCU_HAL_STM32_GPIO_PERIPHERAL) {
+            s_last_status = MCU_HAL_OK;
             continue;
         }
 
-        binding = find_gpio(port, mask);
-        if (binding == NULL) {
-            s_last_status = MCU_HAL_EINVAL;
-            return;
-        }
-
-        if (binding->role == MCU_HAL_STM32_GPIO_PERIPHERAL) {
-            if (init->Mode == GPIO_MODE_AF_PP ||
-                init->Mode == GPIO_MODE_AF_OD) {
-                s_last_status = MCU_HAL_OK;
-                continue;
-            }
-            s_last_status = MCU_HAL_EBUSY;
-            return;
-        }
-
-        if (!gpio_mode_to_config(init, &config)) {
-            s_last_status = init->Pull == GPIO_PULLDOWN ?
-                MCU_HAL_ENOTSUP : MCU_HAL_EINVAL;
-            return;
-        }
-
+        config = base_config;
         config.initial_level = binding->output_level;
         s_last_status = mcu_hal_gpio_configure(binding->token, &config);
         if (s_last_status != MCU_HAL_OK) {
@@ -601,19 +608,35 @@ void HAL_GPIO_DeInit(GPIO_TypeDef *port, uint32_t pins)
     HAL_GPIO_Init(port, &init);
 }
 
-static mcu_hal_status_t validate_gpio_mask(
+static mcu_hal_status_t collect_gpio_bindings(
     GPIO_TypeDef *port,
     uint16_t pins,
-    bool writing)
+    bool writing,
+    gpio_binding_t **matched,
+    size_t *matched_count)
 {
+    size_t count = 0u;
     uint32_t bit;
+
     if (port == NULL || pins == 0u) {
         return MCU_HAL_EINVAL;
+    }
+    if ((pins & (uint16_t)(pins - 1u)) == 0u) {
+        gpio_binding_t *binding = find_gpio(port, pins);
+        if (binding == NULL) {
+            return MCU_HAL_EINVAL;
+        }
+        if (writing && binding->role != MCU_HAL_STM32_GPIO_GENERIC) {
+            return MCU_HAL_EBUSY;
+        }
+        matched[0] = binding;
+        *matched_count = 1u;
+        return MCU_HAL_OK;
     }
     /* Preflight the entire mask before any native pin or staged-latch effects. */
     for (bit = 0u; bit < 16u; ++bit) {
         const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        const gpio_binding_t *binding;
+        gpio_binding_t *binding;
         if ((pins & mask) == 0u) {
             continue;
         }
@@ -624,31 +647,43 @@ static mcu_hal_status_t validate_gpio_mask(
         if (writing && binding->role != MCU_HAL_STM32_GPIO_GENERIC) {
             return MCU_HAL_EBUSY;
         }
+        matched[count++] = binding;
     }
-    if (!MCU_HAL_STM32_ALLOW_SEQUENTIAL_GPIO_MASKS &&
-        (pins & (uint16_t)(pins - 1u)) != 0u) {
+    if (!MCU_HAL_STM32_ALLOW_SEQUENTIAL_GPIO_MASKS && count > 1u) {
         return MCU_HAL_ENOTSUP;
     }
+    *matched_count = count;
     return MCU_HAL_OK;
+}
+
+static mcu_hal_status_t write_gpio_binding(
+    gpio_binding_t *binding,
+    bool level)
+{
+    /* Stage before init. Native failure stops the group; earlier successful
+     * writes are not rolled back. Cache changes only after success. */
+    const mcu_hal_status_t status = binding->configured_output ?
+        mcu_hal_gpio_write(binding->token, level) : MCU_HAL_OK;
+    if (status == MCU_HAL_OK) {
+        binding->output_level = level;
+    }
+    return status;
 }
 
 GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *port, uint16_t pins)
 {
-    uint32_t bit;
+    gpio_binding_t *matched[16];
+    size_t count = 0u;
+    size_t index;
     bool any_high = false;
-    s_last_status = validate_gpio_mask(port, pins, false);
+
+    s_last_status = collect_gpio_bindings(port, pins, false, matched, &count);
     if (s_last_status != MCU_HAL_OK) {
         return GPIO_PIN_RESET;
     }
-    for (bit = 0u; bit < 16u; ++bit) {
-        const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        const gpio_binding_t *binding;
+    for (index = 0u; index < count; ++index) {
         bool level = false;
-        if ((pins & mask) == 0u) {
-            continue;
-        }
-        binding = find_gpio(port, mask);
-        s_last_status = mcu_hal_gpio_read(binding->token, &level);
+        s_last_status = mcu_hal_gpio_read(matched[index]->token, &level);
         if (s_last_status != MCU_HAL_OK) {
             return GPIO_PIN_RESET;
         }
@@ -660,49 +695,41 @@ GPIO_PinState HAL_GPIO_ReadPin(GPIO_TypeDef *port, uint16_t pins)
 
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pins, GPIO_PinState state)
 {
-    uint32_t bit;
+    gpio_binding_t *matched[16];
+    size_t count = 0u;
+    size_t index;
+    bool level;
+
     if (state != GPIO_PIN_SET && state != GPIO_PIN_RESET) {
         s_last_status = MCU_HAL_EINVAL;
         return;
     }
-    s_last_status = validate_gpio_mask(port, pins, true);
+    s_last_status = collect_gpio_bindings(port, pins, true, matched, &count);
     if (s_last_status != MCU_HAL_OK) {
         return;
     }
-    for (bit = 0u; bit < 16u; ++bit) {
-        const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        gpio_binding_t *binding;
-        if ((pins & mask) == 0u) {
-            continue;
-        }
-        binding = find_gpio(port, mask);
-        /* Stage before init. Native failure stops the group; earlier successful
-         * writes are not rolled back. Cache changes only after success. */
-        s_last_status = binding->configured_output ?
-            mcu_hal_gpio_write(binding->token, state == GPIO_PIN_SET) : MCU_HAL_OK;
+    level = state == GPIO_PIN_SET;
+    for (index = 0u; index < count; ++index) {
+        s_last_status = write_gpio_binding(matched[index], level);
         if (s_last_status != MCU_HAL_OK) {
             return;
         }
-        binding->output_level = state == GPIO_PIN_SET;
     }
 }
 
 void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint16_t pins)
 {
-    uint32_t bit;
-    s_last_status = validate_gpio_mask(port, pins, true);
+    gpio_binding_t *matched[16];
+    size_t count = 0u;
+    size_t index;
+
+    s_last_status = collect_gpio_bindings(port, pins, true, matched, &count);
     if (s_last_status != MCU_HAL_OK) {
         return;
     }
-    for (bit = 0u; bit < 16u; ++bit) {
-        const uint16_t mask = (uint16_t)(UINT16_C(1) << bit);
-        const gpio_binding_t *binding;
-        if ((pins & mask) == 0u) {
-            continue;
-        }
-        binding = find_gpio(port, mask);
-        HAL_GPIO_WritePin(port, mask,
-            binding->output_level ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    for (index = 0u; index < count; ++index) {
+        s_last_status = write_gpio_binding(
+            matched[index], !matched[index]->output_level);
         if (s_last_status != MCU_HAL_OK) {
             return;
         }

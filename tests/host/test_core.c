@@ -62,12 +62,44 @@ static void test_bound_deadline(void)
 
 static void test_adc_math(void)
 {
+    static const struct {
+        uint16_t raw;
+        uint16_t full_scale;
+        uint32_t reference_uv;
+    } cases[] = {
+        { 0u, 4095u, UINT32_C(3300000) },
+        { 2048u, 4095u, UINT32_C(3300000) },
+        { 4095u, 4095u, UINT32_C(3300000) },
+        { 512u, 1023u, UINT32_C(5000000) },
+        { 1u, 1u, UINT32_MAX },
+        { 1u, 2u, UINT32_C(1) },
+        { 65534u, 65535u, UINT32_MAX - UINT32_C(1) },
+        { 65535u, 65535u, UINT32_MAX - UINT32_C(1) },
+        { 65535u, 65535u, UINT32_MAX },
+        { 32768u, 65535u, UINT32_MAX },
+    };
+    size_t i;
     uint32_t uv = 0u;
+
     assert(mcu_hal_adc_raw_to_uv(2048u, 4095u, 3300000u, &uv) == MCU_HAL_OK);
-    assert(uv >= 1650000u && uv <= 1650500u);
+    assert(uv == UINT32_C(1650403));
     assert(mcu_hal_adc_raw_to_uv(4095u, 4095u, 3300000u, &uv) == MCU_HAL_OK);
     assert(uv == 3300000u);
     assert(mcu_hal_adc_raw_to_uv(1u, 0u, 3300000u, &uv) == MCU_HAL_EINVAL);
+    assert(mcu_hal_adc_raw_to_uv(4096u, 4095u, 3300000u, &uv) == MCU_HAL_EINVAL);
+    assert(mcu_hal_adc_raw_to_uv(1u, 4095u, 0u, &uv) == MCU_HAL_EINVAL);
+    assert(mcu_hal_adc_raw_to_uv(1u, 4095u, 3300000u, NULL) == MCU_HAL_EINVAL);
+
+    for (i = 0u; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        const uint64_t expected =
+            (((uint64_t)cases[i].raw * cases[i].reference_uv) +
+             ((uint64_t)cases[i].full_scale / UINT64_C(2))) /
+            cases[i].full_scale;
+        assert(mcu_hal_adc_raw_to_uv(
+                   cases[i].raw, cases[i].full_scale,
+                   cases[i].reference_uv, &uv) == MCU_HAL_OK);
+        assert((uint64_t)uv == expected);
+    }
 }
 
 int main(void)
