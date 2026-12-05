@@ -1,0 +1,73 @@
+name: Host checks
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    name: Host / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    env:
+      CC: gcc
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Tool versions and workflow parser
+        run: |
+          python --version
+          gcc --version
+          python -m pip install -r tests/ci/requirements.txt
+      - name: Native HAL and migration adapters
+        run: |
+          python tools/mcu.py smoke
+          python tools/validate_arm_migration.py
+          python harness/mcu_hal/run.py --mode migration
+          python tools/run_pwm_contract.py
+          python tools/validate_board_profiles.py
+      - name: Extender and offline migration regressions
+        run: |
+          python tools/verify_normal_port_extender.py
+          python tools/migration_accelerator.py self-test
+          python -m unittest discover -s tests/migration_accelerator -v
+          python -m unittest discover -s tests/release -v
+          python -m unittest discover -s tests/ci -v
+          python -m unittest discover -s tests/host -p 'test_q35_true_cpu_less_r3*.py' -v
+          python examples/migration/stm32-representative/run_trials.py --check
+          python examples/migration/actual/validate_migrations.py
+      - name: Python and shell syntax
+        run: |
+          python -m py_compile tools/*.py harness/mcu_hal/*.py
+          for script in tools/*.sh; do bash -n "$script"; done
+      - name: Address and undefined behavior sanitizers
+        if: runner.os == 'Linux'
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: python tools/verify_normal_port_extender.py --sanitize
+  rtl:
+    name: CPU-less reference RTL simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install simulator
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Simulate reference model and raw SPI boundary
+        run: |
+          iverilog -V
+          python3 tools/verify_q35_true_cpu_less_r3.py --run-tests

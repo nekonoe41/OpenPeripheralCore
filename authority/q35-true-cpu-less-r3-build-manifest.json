@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "design_id": "q35_true_cpu_less_r3",
+  "final_rtl": [
+    "rtl/q35_true_cpu_less_r3_engine_v2.sv",
+    "rtl/q35_true_cpu_less_r3_spi_frontend.sv",
+    "rtl/q35_true_cpu_less_r3_top_v2.sv"
+  ],
+  "final_tests": [
+    "tests/host/test_q35_true_cpu_less_r3_final.py",
+    "tests/rtl/tb_q35_true_cpu_less_r3_engine_v2.sv",
+    "tests/rtl/tb_q35_true_cpu_less_r3_top_final.sv"
+  ],
+  "behavioral_model": "tools/q35_true_cpu_less_r3_model.py",
+  "authority": "authority/q35-true-cpu-less-r3.json",
+  "documentation": "docs/q35-true-cpu-less-r3.md",
+  "superseded_not_build_inputs": [
+    "rtl/q35_true_cpu_less_r3_core.sv",
+    "rtl/q35_true_cpu_less_r3_engine.sv",
+    "rtl/q35_true_cpu_less_r3_top.sv",
+    "tests/rtl/tb_q35_true_cpu_less_r3_core.sv",
+    "tests/rtl/tb_q35_true_cpu_less_r3_top_v2.sv",
+    "tests/host/test_q35_true_cpu_less_r3.py"
+  ]
+}

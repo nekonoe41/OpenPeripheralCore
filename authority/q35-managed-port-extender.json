@@ -1,0 +1,56 @@
+{
+  "schema_version": 2,
+  "target": "PIC18F56Q35",
+  "board": "EV55P36A",
+  "implementation_version": "1.1.0",
+  "protocol_version": 2,
+  "physical_hil": "HIL_NOT_RUN",
+  "authority": [
+    {
+      "kind": "exact_device_pdf_data_sheet",
+      "title": "PIC18F26/46/56Q35 Full-Featured 28/40/48-Pin Microcontrollers",
+      "document_number": "DS40002671A",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/PIC18F26-46-56Q35-Microcontroller-Data-Sheet-DS40002671.pdf",
+      "sha256": "76d5f16d818098f4ca74d2e015e81058ca12694b803284c6df8353d94b8efdd2",
+      "retrieved": "2026-08-30"
+    },
+    {
+      "kind": "exact_dfp",
+      "title": "Microchip.PIC18F-Q_DFP 1.30.487",
+      "url": "https://packs.download.microchip.com/Microchip.PIC18F-Q_DFP.1.30.487.atpack",
+      "retrieved": "2026-08-30"
+    },
+    {
+      "kind": "official_board_page",
+      "title": "PIC18F56Q35 Curiosity Nano Evaluation Kit",
+      "url": "https://www.microchip.com/en-us/development-tool/EV55P36A",
+      "retrieved": "2026-08-30"
+    }
+  ],
+  "selectors": {
+    "spi1_sdi_pps_rb0": {"value": "0x08"},
+    "spi1_sck_pps_rb2": {"value": "0x0A"},
+    "spi1_ss_pps_ra7": {"value": "0x07"},
+    "spi1_sdo_pps_rb1": {"value": "0x1B"},
+    "pwm1_s1p1_pps_rf4": {"value": "0x0E"},
+    "adc_rf0_anf0": {"value": "0x28"},
+    "dma_spi1_rx": {"value": "0x34"},
+    "dma_spi1_tx": {"value": "0x35"}
+  },
+  "managed_contract": {
+    "frame_bytes": 8,
+    "command_version_byte": 5,
+    "command_version_value": 2,
+    "rx_dma_storage_bytes": 9,
+    "response_delay_transactions": 1,
+    "lease_ms": 100,
+    "lease_tick_ms": 10,
+    "crc": "CRC-8/ATM poly=0x07 init=0 refin=false refout=false xorout=0",
+    "initial_bringup_interframe_gap_us": 100,
+    "interframe_gap_authority": "PREHIL_CONSERVATIVE_NOT_CHARACTERIZED",
+    "interrupt_mode": "MVECEN=0, IPEN=0, single legacy ISR for SPI1 EOS and Timer0",
+    "low_priority_vector": "UNREACHABLE_BY_DESIGN_WITH_IPEN_0",
+    "output_enable_policy": "RF4 high-Z until accepted OUTPUT_ENABLE; valid disable and lease expiry disable PWM and return RF4 high-Z; RD7:RD0 safe-low",
+    "pwm_update_policy": "Changed PWM accepted only when PWM1CON.LD=0; unchanged PWM permits GPIO-only process-image updates while LD is pending"
+  }
+}

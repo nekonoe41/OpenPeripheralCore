@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "profile_id": "pic18f56q35-cnano-ev55p36a",
+  "target_device": "PIC18F56Q35",
+  "qualification": "exact_device",
+  "profile_status": "PINMAP_VERIFIED_PREHIL",
+  "board": {
+    "vendor": "Microchip Technology",
+    "name": "PIC18F56Q35 Curiosity Nano Evaluation Kit",
+    "part_numbers": ["EV55P36A"],
+    "mounted_device": "PIC18F56Q35"
+  },
+  "hil": {
+    "exact_device_eligible": true,
+    "gate": "HIL_NOT_RUN",
+    "blocked_reasons": [
+      "Q35 hardware mailbox implementation v2.3.0 has not been flashed and measured on EV55P36A",
+      "SPI/GPIO/PWM/ADC electrical latency, repeated-frame behavior, and maximum SPI rate are not measured",
+      "DMA2 destination-count -> PWM1LDS auto-load behavior has not been physically verified",
+      "Fail-safe GPIO-low and PWM-high-impedance behavior has not been physically verified",
+      "VDD and VDDIO2 must be recorded for each HIL run"
+    ]
+  },
+  "debugger": {
+    "on_board": true,
+    "kind": "Curiosity Nano debugger",
+    "interfaces": ["program/debug", "USB CDC", "DGI GPIO"]
+  },
+  "power": {
+    "source": "USB Type-C or external target supply",
+    "target_voltage_v": {"min": 1.8, "max": 5.1},
+    "notes": ["VDDIO2 domain must be recorded for each HIL run"]
+  },
+  "signals": {
+    "spi": [{
+      "instance": 0,
+      "role": "client-rx-wire-protocol-v1",
+      "sdi": "RB0",
+      "sdo": "RB1 (board SPI1 SDO; intentionally not driven)",
+      "sck": "RB2",
+      "ss": "RA7",
+      "frame_bytes": 4
+    }],
+    "gpio": [{
+      "bank": "RD0..RD7",
+      "direction": "output",
+      "ownership": "endpoint-exclusive",
+      "update": "DMA3 from SPI mailbox byte 0 after DMA1 destination-count",
+      "failure_state": "low"
+    }],
+    "pwm": [{
+      "instance": 0,
+      "channel": 0,
+      "peripheral": "PWM1 S1P1 via PPS",
+      "mcu_pin": "RF4",
+      "board_locator": "Curiosity Nano edge RF4 / ANF4 / PWM1",
+      "update": "DMA2 writes P1H; PWM1LDS=0x0C auto-loads on DMA2 destination-count",
+      "failure_state": "high-impedance",
+      "probe_state": "planned"
+    }],
+    "adc": [{
+      "instance": 0,
+      "channel": "RF0/ANF0",
+      "reference": "VDD/VSS",
+      "trigger": "RA7 SPI1 SS rising edge via ADACTPPS",
+      "result": "ADRES 10-bit",
+      "probe_state": "planned"
+    }]
+  },
+  "authority": [{
+    "kind": "official_product_page",
+    "title": "PIC18F56Q35 Curiosity Nano Evaluation Kit",
+    "url": "https://www.microchip.com/en-us/development-tool/ev55p36a",
+    "retrieved": "2026-08-24"
+  }],
+  "firmware_binding": {
+    "id": "q35-hardware-mailbox-v2.3",
+    "authority": "targets/pic18f56q35/experimental/q35_hw_endpoint.h",
+    "scope": "signals in this profile apply only to the hardware-mailbox image",
+    "exclusive_resources": [
+      "SPI1",
+      "DMA1",
+      "DMA2",
+      "DMA3",
+      "PWM1",
+      "ADCC",
+      "RD0..RD7",
+      "RF4",
+      "RF0",
+      "RB0..RB2",
+      "RA7"
+    ],
+    "native_hal_coexistence": "NOT_SUPPORTED_SEPARATE_BOOT_IMAGE",
+    "other_images": "Managed and R4 require their own generated-image and HIL evidence; none is inherited."
+  },
+  "surrogate_delta": null
+}

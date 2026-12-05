@@ -1,0 +1,88 @@
+{
+  "authority": [
+    {
+      "kind": "exact_device_pdf_data_sheet",
+      "retrieved": "2026-08-24",
+      "title": "PIC18F26/46/56Q35 Full-Featured 28/40/48-Pin Microcontrollers",
+      "document_number": "DS40002671A",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/PIC18F26-46-56Q35-Microcontroller-Data-Sheet-DS40002671.pdf",
+      "sha256": "76d5f16d818098f4ca74d2e015e81058ca12694b803284c6df8353d94b8efdd2",
+      "pwmlds_page": 552
+    },
+    {
+      "kind": "exact_device_online_data_sheet",
+      "retrieved": "2026-08-24",
+      "title": "PIC18F26/46/56Q35 Full-Featured 28/40/48-Pin Microcontrollers",
+      "document_number": "DS40002671A",
+      "url": "https://onlinedocs.microchip.com/oxy/GUID-0C48BD90-048C-4F4F-9800-5D5269497C89-en-US-3/index.html"
+    },
+    {
+      "kind": "official_board_page",
+      "retrieved": "2026-08-24",
+      "title": "PIC18F56Q35 Curiosity Nano Evaluation Kit",
+      "url": "https://www.microchip.com/en-us/development-tool/EV55P36A"
+    },
+    {
+      "kind": "exact_dfp",
+      "retrieved": "2026-08-24",
+      "title": "Microchip.PIC18F-Q_DFP 1.30.487",
+      "url": "https://packs.download.microchip.com/Microchip.PIC18F-Q_DFP.1.30.487.atpack"
+    }
+  ],
+  "board": "EV55P36A",
+  "implementation_version": "2.3.0",
+  "physical_hil": "HIL_NOT_RUN",
+  "schema_version": 3,
+  "selectors": {
+    "adc_rf0_anf0": {
+      "meaning": "RF0/ANF0 channel encoding",
+      "value": "0x28"
+    },
+    "adc_trigger_adactpps": {
+      "meaning": "Pin selected by ADACTPPS",
+      "value": "0x01"
+    },
+    "dma1_destination_count": {
+      "meaning": "DMA1 destination-count start-request source",
+      "value": "0x19"
+    },
+    "pwm1_autoload_dma1_destination_count": {
+      "meaning": "PWM1LDS DMA1_Destination_Count_Done",
+      "value": "0x0B"
+    },
+    "pwm1_autoload_dma2_destination_count": {
+      "meaning": "PWM1LDS DMA2_Destination_Count_Done; used by implementation v2.3",
+      "value": "0x0C"
+    },
+    "pwm1_lds_zcd1_out": {
+      "meaning": "PWM1LDS ZCD1_OUT; guard proving 0x0D is not DMA3 on this family",
+      "value": "0x0D"
+    },
+    "pwm1_lds_reserved": {
+      "meaning": "PWM1LDS reserved value",
+      "value": "0x0E"
+    },
+    "pwm1_s1p1_pps_rf4": {
+      "meaning": "PWM1S1P1_OUT",
+      "value": "0x0E"
+    },
+    "spi1_receive": {
+      "meaning": "SPI1 receive DMA start-request source",
+      "value": "0x34"
+    },
+    "spi1_sck_pps_rb2": {
+      "meaning": "RB2 PPS input encoding",
+      "value": "0x0A"
+    },
+    "spi1_sdi_pps_rb0": {
+      "meaning": "RB0 PPS input encoding",
+      "value": "0x08"
+    },
+    "spi1_ss_pps_ra7": {
+      "meaning": "RA7 PPS input encoding",
+      "value": "0x07"
+    }
+  },
+  "target": "PIC18F56Q35",
+  "wire_protocol_version": 1
+}

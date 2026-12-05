@@ -1,0 +1,9 @@
+This directory's xc.h contains selected register bitfield declarations derived
+from Microchip dsPIC33AK-MC_DFP 1.6.272, p33AK128MC105.h.
+Copyright (c) 1999-2026 Microchip Technology Inc.
+Licensed under the Apache License, Version 2.0 (LICENSE.Apache-2.0).
+
+Modifications: only driver-used register declarations are retained. SFR address
+attributes are replaced with host storage unions, each bitfield storage type is
+normalized to uint32_t, and host-test hook declarations/macros are added.
+No vendor compiler, device pack archive, or executable is redistributed.

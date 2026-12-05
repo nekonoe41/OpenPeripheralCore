@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "target": "PIC18F56Q35",
+  "board": "EV55P36A",
+  "design_id": "q35_true_cpu_less_r3",
+  "implementation_version": "0.3.0-prehil",
+  "command_protocol_version": 2,
+  "response_profile": "q35_true_cpu_less_r3_status_profile_1",
+  "physical_hil": "HIL_NOT_RUN",
+  "runtime_cpu_policy": "ZERO_AFTER_INITIALIZATION_FOR_VALID_TRAFFIC_MALFORMED_TRAFFIC_TIMEOUT_ADC_PWM_AND_OUTPUTS",
+  "references": {
+    "managed_behavioral_reference": "q35_managed_port_extender v1.1.0 / command protocol v2",
+    "minimum_latency_reference": "q35_hw_endpoint v2.3"
+  },
+  "command_wire": {
+    "spi_mode": 0,
+    "bit_order": "MSB_FIRST",
+    "frame_bits": 64,
+    "bytes": [
+      "magic_0xA5",
+      "sequence",
+      "flags",
+      "gpio",
+      "pwm",
+      "protocol_0x02",
+      "reserved_0x00",
+      "crc8_atm"
+    ],
+    "known_vector": "A5 01 01 A5 80 02 00 5A",
+    "crc": "CRC-8/ATM poly=0x07 init=0 refin=false refout=false xorout=0"
+  },
+  "response_wire": {
+    "pipeline_transactions": 1,
+    "frame_bits": 64,
+    "bytes": [
+      "magic_0x5A",
+      "last_accepted_sequence",
+      "adc_9_8_plus_status_5_0",
+      "accepted_gpio",
+      "accepted_pwm",
+      "logical_output_image",
+      "adc_7_0",
+      "crc8_atm"
+    ],
+    "logical_output_image_note": "This is the hardware-gated drive image, not an independently sampled electrical PORTD value. Exact pin-readback requires an additional proven bridge."
+  },
+  "hardware_partition": {
+    "clb_protocol_engine": [
+      "SS/SCK/MOSI framing and exact 64-bit count",
+      "streaming magic/flags/version/reserved validation",
+      "serial command CRC-8/ATM",
+      "staging sequence/GPIO/PWM and atomic accepted-state commit",
+      "MISO response serialization and online response CRC",
+      "sticky communication and lease-expiry status",
+      "output enable and PWM-busy acceptance policy"
+    ],
+    "pwm_peripheral_bridge": [
+      "accepted PWM duty transport from CLB/SRPORT to PWM parameter register without CPU",
+      "hardware apply-complete feedback to clear PWM_BUSY",
+      "hardware shutdown/gating on output-disable or lease timeout"
+    ],
+    "utmr_bridge": [
+      "lease reload only from accepted enabled command",
+      "timeout pulse returned to CLB without CPU"
+    ],
+    "adc_dma_bridge": [
+      "SS boundary ADC trigger",
+      "ADC completion transfer to stable CLB-visible input without CPU"
+    ],
+    "cpu": [
+      "boot-time protected-register/PPS/CLB/DMA/UTMR/ADC/PWM initialization only",
+      "enters Idle/Sleep permanently after successful initialization",
+      "no ISR and no runtime polling"
+    ]
+  },
+  "required_properties": [
+    "no runtime ISR",
+    "no runtime polling",
+    "every SS boundary independently realigns the parser",
+    "short and long frames cannot poison the following frame",
+    "invalid fields or CRC cannot alter accepted outputs or ACK",
+    "invalid and PWM-busy-rejected frames cannot reload the lease",
+    "PWM-busy rejection has no partial GPIO/ACK/diagnostic-clear side effect",
+    "lease timeout gates outputs safe without CPU",
+    "an accepted frame coincident with timeout wins after timeout-safe processing and reloads the lease",
+    "MISO response is one transaction delayed and CRC protected",
+    "state changes during an active response force response abort rather than a valid mixed-state response"
+  ],
+  "silicon_constraints": {
+    "a0_erratum": {
+      "clb_direct_sdi1_input": "FORBIDDEN"
+    },
+    "mosi_routing": {
+      "status": "BLOCKED_UNRESOLVED",
+      "route": null,
+      "rejected_historical_route": "RB0_VIA_CLBINxPPS",
+      "reason": "DS40002671B Table 22-1 permits ports A/C/D for 48-pin CLBINxPPS inputs, not port B. No alternative exact-device route is verified in this snapshot.",
+      "datasheet_url": "https://onlinedocs.microchip.com/oxy/GUID-0C48BD90-048C-4F4F-9800-5D5269497C89-en-US-5/GUID-409F9657-FA80-4B3B-BBF6-40EF03D91779.html"
+    },
+    "raw_spi_frontend": "PPS/CLB/CLC exact mapping required",
+    "minimum_oversampling_samples_per_sck_half_period": 2,
+    "timing_authority": "PREHIL_NOT_CHARACTERIZED"
+  },
+  "resource_policy": {
+    "device_clb_ble_count": 128,
+    "generic_4lut_estimate_is_necessary_not_sufficient": true,
+    "official_clb_synthesizer_fit_required": true,
+    "do_not_count_external_pwm_adc_utmr_dma_storage_as_clb_ble": true
+  },
+  "deployment_gate": {
+    "status": "BLOCKED_UNTIL_EXACT_CLB_DEVICE_IMAGE",
+    "flashable_hex_authorized": false,
+    "required_generated_source": "targets/pic18f56q35/experimental/generated/q35_true_cpu_less_r3_clb.c",
+    "required_generated_header": "targets/pic18f56q35/experimental/generated/q35_true_cpu_less_r3_clb.h",
+    "required_provenance": "authority/q35-true-cpu-less-r3-clb-generation.json",
+    "generator_requirement": "official Microchip CLB Synthesizer output for exact PIC18F56Q35, hash pinned and reproducibly checked",
+    "policy": "Reference RTL, software models, generic LUT synthesis and an exact-XC8 boundary build do not authorize a flashable image."
+  }
+}

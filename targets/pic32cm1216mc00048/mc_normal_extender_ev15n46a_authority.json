@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "board": "EV15N46A",
+  "mounted_device": "PIC32CM1216MC00048",
+  "image_key": "mc-eval",
+  "review_scope": "Document-derived exact-board pin mapping retained in source; current candidate vendor build requires separate evidence; physical HIL not run",
+  "retrieved_utc": "2026-10-03",
+  "sources": [
+    {
+      "url": "https://www.microchip.com/en-us/development-tool/ev15n46a",
+      "scope": "exact board and device identity"
+    },
+    {
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf",
+      "document": "DS70005440A",
+      "sha256": "7ab21b9b8a531bb2e1cfc6150d8ab43cca57da885aff9c0e0ff19d40396fe5b6",
+      "header_pages": [
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "schematic_pages": [
+        30,
+        31,
+        32,
+        35,
+        36,
+        37
+      ],
+      "shared_debugger_page": 23
+    },
+    {
+      "url": "https://packs.download.microchip.com/Microchip.PIC32CM-MC_DFP.1.5.244.atpack",
+      "sha256": "eb571f953b9653c9a572686482e61ff55c3378e60e038345e7a02bb17e94b127",
+      "files": [
+        "PIC32CM1216MC00048/include/pio/pic32cm1216mc00048.h",
+        "PIC32CM1216MC00048/include/instance/sercom1.h",
+        "PIC32CM1216MC00048/include/component/mclk.h",
+        "PIC32CM1216MC00048/include/component/sercom.h"
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "name": "SCK",
+      "mcu_pin": "PA19",
+      "function": "SERCOM1 PAD3",
+      "header": "J200",
+      "pin": 18,
+      "direction": "input"
+    },
+    {
+      "name": "MOSI",
+      "mcu_pin": "PA18",
+      "function": "SERCOM1 PAD2",
+      "header": "J200",
+      "pin": 16,
+      "direction": "input"
+    },
+    {
+      "name": "MISO",
+      "mcu_pin": "PA16",
+      "function": "SERCOM1 PAD0",
+      "header": "J200",
+      "pin": 17,
+      "direction": "output"
+    },
+    {
+      "name": "CS",
+      "mcu_pin": "PA17",
+      "function": "SERCOM1 PAD1",
+      "header": "J200",
+      "pin": 15,
+      "direction": "input"
+    },
+    {
+      "name": "READY",
+      "mcu_pin": "PA21",
+      "function": "GPIO active high",
+      "header": "J200",
+      "pin": 6,
+      "direction": "output"
+    },
+    {
+      "name": "GPIO0",
+      "mcu_pin": "PA20",
+      "function": "GPIO push-pull low safe",
+      "header": "J200",
+      "pin": 5,
+      "direction": "output"
+    },
+    {
+      "name": "PWM0",
+      "mcu_pin": "PA08",
+      "function": "TCC0 WO0",
+      "header": "J201",
+      "pin": 3,
+      "direction": "output"
+    },
+    {
+      "name": "ADC0",
+      "mcu_pin": "PA02",
+      "function": "ADC0 AIN0",
+      "header": "J700",
+      "pin": 1,
+      "direction": "input"
+    }
+  ],
+  "ground": {
+    "header": "J200",
+    "pins": [
+      2,
+      19
+    ]
+  },
+  "jumpers": {
+    "J102": "pins2-3;3.3V target",
+    "J101": "fitted",
+    "J502": "unfitted;no LIN supply"
+  },
+  "shared_loads": [
+    "PA16/17/18 PDEC resistor dividers, no encoder connected",
+    "PA16/17/18/19 EDBG DGI SPI, disabled",
+    "PA20/21 EDBG DGI GPIO, disabled",
+    "No Arduino or EXT shield connected"
+  ],
+  "host_contract": {
+    "logic_v": 3.3,
+    "sck_hz": 1000,
+    "spi_mode": 0,
+    "bytes_per_cs": 48,
+    "cs_setup_us_min": 2000,
+    "cs_high_us_min": 2000,
+    "ready": "active-high, wait before each transaction",
+    "transport": "generic external SPI host with independent CS control and READY input",
+    "host_pin_and_api_mapping": "integrator responsibility",
+    "timing_status": "INITIAL_EVALUATION_SETTINGS_NOT_MEASURED"
+  },
+  "physical_hil": "NOT_RUN",
+  "windows_usb": "NOT_RUN"
+}

@@ -1,0 +1,111 @@
+name: Exact vendor compilers
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  exact-target:
+    name: Exact device / ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [q35, ck, ak, jh, mc, gc]
+    env:
+      TARGET: ${{ matrix.target }}
+      SOURCE_COMMIT: ${{ github.sha }}
+      TOOLCHAIN_ROOT: ${{ github.workspace }}/.toolchain
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Download reviewed compiler and exact device pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            q35)
+              bash tools/bootstrap_xc8.sh --dest "$TOOLCHAIN_ROOT"
+              source "$TOOLCHAIN_ROOT/env.sh"
+              echo "XC8_ROOT=$XC8_ROOT" >> "$GITHUB_ENV"
+              echo "PIC18F_Q_DFP_ROOT=$PIC18F_Q_DFP_ROOT" >> "$GITHUB_ENV"
+              ;;
+            ck|ak)
+              if [ "$TARGET" = ck ]; then
+                export DFP_NAME=dsPIC33CK-MP_DFP DFP_VERSION=1.16.521
+                DFP_VARIABLE=DSPIC33CK_MP_DFP_ROOT
+              else
+                export DFP_NAME=dsPIC33AK-MC_DFP DFP_VERSION=1.6.272
+                DFP_VARIABLE=DSPIC33AK_MC_DFP_ROOT
+              fi
+              export DFP_ARCHIVE="Microchip.$DFP_NAME.$DFP_VERSION.atpack"
+              export DFP_URL="https://packs.download.microchip.com/$DFP_ARCHIVE"
+              bash tools/bootstrap_xcdsc.sh --dest "$TOOLCHAIN_ROOT"
+              source "$TOOLCHAIN_ROOT/env-$DFP_NAME.sh"
+              echo "XCDSC_ROOT=$XCDSC_ROOT" >> "$GITHUB_ENV"
+              echo "$DFP_VARIABLE=$DFP_ROOT" >> "$GITHUB_ENV"
+              ;;
+            jh|mc|gc)
+              case "$TARGET" in
+                jh) export DFP_NAME=PIC32CM-JH_DFP DFP_VERSION=1.7.296 DFP_DEVICE=PIC32CM2532JH01048; DFP_VARIABLE=PIC32CM_JH_DFP_ROOT ;;
+                mc) export DFP_NAME=PIC32CM-MC_DFP DFP_VERSION=1.5.244 DFP_DEVICE=PIC32CM1216MC00048; DFP_VARIABLE=PIC32CM_MC_DFP_ROOT ;;
+                gc) export DFP_NAME=PIC32CM-GC00_DFP DFP_VERSION=1.0.27 DFP_DEVICE=PIC32CM5112GC00064; DFP_VARIABLE=PIC32CM_GC00_DFP_ROOT ;;
+              esac
+              export DFP_ARCHIVE="Microchip.$DFP_NAME.$DFP_VERSION.atpack"
+              export DFP_URL="https://packs.download.microchip.com/$DFP_ARCHIVE"
+              bash tools/bootstrap_xc32.sh --dest "$TOOLCHAIN_ROOT"
+              source "$TOOLCHAIN_ROOT/env-$DFP_NAME.sh"
+              echo "XC32_ROOT=$XC32_ROOT" >> "$GITHUB_ENV"
+              echo "$DFP_VARIABLE=$DFP_ROOT" >> "$GITHUB_ENV"
+              ;;
+          esac
+      - name: Run exact-device static gate
+        run: python3 tools/mcu.py gate "$TARGET"
+      - name: Compile related experimental and migrated sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            q35)
+              python3 tools/verify_q35_hw_endpoint.py
+              python3 tools/verify_q35_managed_port_extender.py
+              python3 tools/verify_q35_hw_endpoint_dfp.py --atpack "$TOOLCHAIN_ROOT/downloads/Microchip.PIC18F-Q_DFP.1.30.487.atpack"
+              python3 tools/verify_q35_managed_port_extender_dfp.py --atpack "$TOOLCHAIN_ROOT/downloads/Microchip.PIC18F-Q_DFP.1.30.487.atpack"
+              python3 tools/build_q35_hw_endpoint.py
+              python3 tools/build_q35_managed_port_extender.py
+              python3 tools/verify_q35_true_cpu_less_r3_dfp.py --atpack "$TOOLCHAIN_ROOT/downloads/Microchip.PIC18F-Q_DFP.1.30.487.atpack"
+              python3 tools/build_q35_true_cpu_less_r3_boundary.py
+              ;;
+            ck)
+              python3 tools/build_normal_port_extender.py ck
+              python3 tools/build_normal_port_extender.py ck-eval
+              python3 tools/mcu.py build-actual-migration g474-ck
+              ;;
+            ak)
+              python3 tools/build_normal_port_extender.py ak
+              python3 tools/build_normal_port_extender.py ak106
+              python3 tests/port_extender/ak_generate_register_mock.py "$DSPIC33AK_MC_DFP_ROOT" --check
+              python3 tests/port_extender/ak_generate_register_mock.py "$DSPIC33AK_MC_DFP_ROOT" --device 106 --check
+              ;;
+            mc)
+              python3 tools/build_normal_port_extender.py mc
+              python3 tools/build_normal_port_extender.py mc-eval
+              python3 tools/mcu.py build-actual-migration f446-mc
+              python3 tools/mcu.py build-actual-migration l476-mc
+              ;;
+          esac
+      - name: Retain JSON evidence only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-${{ matrix.target }}-evidence
+          path: |
+            build/**/build-evidence.json
+            build/**/migration-evidence.json
+            build/**/boundary-build-evidence.json
+          if-no-files-found: error
+          retention-days: 30

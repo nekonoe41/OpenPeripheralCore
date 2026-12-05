@@ -1,0 +1,2 @@
+# Optional live FT232H host. Offline codecs and tests use the Python stdlib.
+pyftdi==0.57.2

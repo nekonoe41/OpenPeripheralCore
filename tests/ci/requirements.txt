@@ -1,0 +1,2 @@
+# Parse workflow YAML using the same loader locally and in CI.
+PyYAML==6.0.3
