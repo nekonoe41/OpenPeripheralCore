@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import shutil
+import struct
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -90,6 +91,49 @@ def sha256(path: pathlib.Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def parse_elf32_footprint(path: pathlib.Path) -> dict[str, object]:
+    """Summarize SHF_ALLOC section sizes from an ELF32 little-endian image."""
+    raw = path.read_bytes()
+    if len(raw) < 52 or raw[:4] != b"\x7fELF" or raw[4] != 1 or raw[5] != 1:
+        return {"status": "not_elf32_le"}
+    e_shoff = struct.unpack_from("<I", raw, 32)[0]
+    e_shentsize, e_shnum = struct.unpack_from("<HH", raw, 46)
+    if e_shoff == 0 or e_shentsize < 40 or e_shnum == 0:
+        return {"status": "no_section_headers"}
+    if e_shoff + (e_shentsize * e_shnum) > len(raw):
+        return {"status": "truncated_elf"}
+
+    shf_write = 0x1
+    shf_alloc = 0x2
+    shf_execinstr = 0x4
+    sht_nobits = 8
+    exec_bytes = 0
+    rodata_bytes = 0
+    data_bytes = 0
+    bss_bytes = 0
+    for index in range(e_shnum):
+        offset = e_shoff + (index * e_shentsize)
+        _, sh_type, sh_flags, _, _, sh_size = struct.unpack_from("<IIIIII", raw, offset)
+        if (sh_flags & shf_alloc) == 0 or sh_size == 0:
+            continue
+        if (sh_flags & shf_execinstr) != 0:
+            exec_bytes += sh_size
+        elif (sh_flags & shf_write) != 0:
+            if sh_type == sht_nobits:
+                bss_bytes += sh_size
+            else:
+                data_bytes += sh_size
+        else:
+            rodata_bytes += sh_size
+    return {
+        "status": "parsed",
+        "alloc_exec_bytes": exec_bytes,
+        "alloc_rodata_bytes": rodata_bytes,
+        "alloc_data_bytes": data_bytes,
+        "alloc_bss_bytes": bss_bytes,
+    }
 
 
 def source_inventory() -> list[dict[str, object]]:
@@ -443,14 +487,16 @@ def write_build_evidence(
     test_state = "passed" if smoke_passed else "not_run"
     require_artifacts(artifacts := tuple(artifacts))
     compiler_identity = capture([compiler, "--version"])
-    artifact_entries = [
-        {
+    artifact_entries: list[dict[str, object]] = []
+    for path in artifacts:
+        entry: dict[str, object] = {
             "path": path.relative_to(ROOT).as_posix(),
             "size": path.stat().st_size,
             "sha256": sha256(path),
         }
-        for path in artifacts
-    ]
+        if path.suffix.lower() == ".elf":
+            entry["elf_footprint"] = parse_elf32_footprint(path)
+        artifact_entries.append(entry)
     authority_entries = [
         {
             "path": str(path),
@@ -494,6 +540,7 @@ def write_build_evidence(
     evidence_path.write_text(
         json.dumps(evidence, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return evidence_path
 
@@ -698,7 +745,7 @@ def write_actual_migration_evidence(
         "board_hil": "not_run",
         "performance_equivalence": "not_assessed_requires_fae",
     }
-    path.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return path
 
 

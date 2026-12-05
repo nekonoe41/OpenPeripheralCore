@@ -13,12 +13,12 @@
 #include "mcu_hal/time.h"
 
 typedef struct {
-    volatile uint8_t *port;
-    volatile uint8_t *lat;
-    volatile uint8_t *tris;
-    volatile uint8_t *ansel;
-    volatile uint8_t *wpu;
-    volatile uint8_t *odcon;
+    volatile uint8_t * const port;
+    volatile uint8_t * const lat;
+    volatile uint8_t * const tris;
+    volatile uint8_t * const ansel;
+    volatile uint8_t * const wpu;
+    volatile uint8_t * const odcon;
     uint8_t valid_mask;
 } q35_gpio_port_t;
 
@@ -29,6 +29,12 @@ static const q35_gpio_port_t s_gpio_ports[] = {
     { &PORTD, &LATD, &TRISD, NULL,    &WPUD, &ODCOND, 0xFFu },
     { &PORTE, &LATE, &TRISE, &ANSELE, &WPUE, &ODCONE, 0x07u },
     { &PORTF, &LATF, &TRISF, &ANSELF, &WPUF, &ODCONF, 0xFFu }
+};
+
+/* Static peripheral pin reservations by port A..F:
+ * RA5 (SPI_CS), RC2 (SPI_SDO), RC3 (I2C_SCL), RC4 (I2C_SDA), RC5 (SPI_SDI), RC6 (SPI_SCK). */
+static const uint8_t s_reserved_port_masks[] = {
+    0x20u, 0x00u, 0x7Cu, 0x00u, 0x00u, 0x00u
 };
 
 static mcu_hal_spi_config_t s_spi_cfg;
@@ -73,10 +79,15 @@ static mcu_hal_status_t q35_deadline_poll(const mcu_hal_deadline_t *deadline)
 
 static bool q35_gpio_reserved(mcu_hal_gpio_t pin)
 {
-    return pin == Q35_GPIO_SPI_CS || pin == Q35_GPIO_SPI_SDO ||
-           pin == Q35_GPIO_SPI_SDI || pin == Q35_GPIO_SPI_SCK ||
-           pin == Q35_GPIO_I2C_SCL || pin == Q35_GPIO_I2C_SDA ||
-           (s_adc_open && pin == s_adc_pin);
+    const uint8_t port_index = Q35_GPIO_PORT(pin);
+    const uint8_t bit_index = Q35_GPIO_BIT(pin);
+
+    if (port_index < (uint8_t)(sizeof(s_reserved_port_masks) / sizeof(s_reserved_port_masks[0])) &&
+        bit_index < 8u &&
+        (s_reserved_port_masks[port_index] & (uint8_t)(1u << bit_index)) != 0u) {
+        return true;
+    }
+    return s_adc_open && pin == s_adc_pin;
 }
 
 static mcu_hal_status_t q35_gpio_resolve(mcu_hal_gpio_t pin,
