@@ -42,12 +42,16 @@ shared `pe_spi_hw_t` transport. Reset/enable/preload waits use native monotonic
 deadlines. Reset clears RX/TX buffers, W1C clears error/SS/TXC state, and stop
 explicitly disconnects MISO PMUX even if peripheral synchronization fails.
 
-The default weak `mc_normal_extender_board()` returns a zero/unreviewed board
+The default `mc_normal_extender_board()` returns a zero/unreviewed board
 descriptor. Main records `MCU_HAL_ESTATE` in a debugger-visible boot-status variable and
 stays in an inert loop **before accessing peripheral registers**. Thus the default image
 can compile/link the real implementation without inventing product wiring,
 voltage, safe policy or a reusable boot token. It is not a ready-to-flash board
-image. Override that function in a reviewed board source to provision:
+image. To use a custom reviewed provider, define
+`MC_NORMAL_EXTENDER_EXTERNAL_BOARD` for the whole image and link exactly one
+source implementing `mc_normal_extender_board()`. Do not combine it with
+`MC_NORMAL_EXTENDER_EV15N46A`. The explicit selection avoids linker-dependent
+weak symbols and fails at link time if a requested provider is absent. Provision:
 
 - Four exact SERCOM0 PAD routes, DOPO/DIPO, and a separate active-high READY pin
 - Enabled capabilities, safe output policy, operation timeout strictly shorter

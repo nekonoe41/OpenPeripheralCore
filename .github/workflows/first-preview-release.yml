@@ -1,0 +1,93 @@
+# One-time publication of the owner-authorized initial preview update.
+# Ordinary CI and all pull requests remain read-only. No checkout in this workflow.
+name: First preview release
+'on':
+  push:
+    branches: [main]
+    paths: [.github/workflows/first-preview-release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: first-preview-release-v0.1.0
+  cancel-in-progress: false
+jobs:
+  gate:
+    name: Wait for exact-commit CI
+    if: >-
+      github.repository == 'nekonoe41/OpenPeripheralCore' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.before == '0ed2c49cce8181420e2154cdc76127d32313f095' &&
+      github.event.head_commit.message == 'Prepare OpenPeripheralCore v0.1.0 public preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require both CI workflows to pass for this exact push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 180); do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            ready=1
+            for workflow in host.yml vendor.yml; do
+              result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+                -f "head_sha=$GITHUB_SHA" -f event=push -f per_page=20 | python3 -c '
+          import json, os, sys
+          runs = [r for r in json.load(sys.stdin)["workflow_runs"]
+                  if r["head_sha"] == os.environ["GITHUB_SHA"] and r["event"] == "push"]
+          run = max(runs, key=lambda r: r["run_number"]) if runs else None
+          print(run["conclusion"] if run and run["status"] == "completed" else "waiting")
+          ')
+              printf '%s: %s\n' "$workflow" "$result"
+              case "$result" in
+                success) ;;
+                waiting) ready=0 ;;
+                *) echo "Release blocked by CI: $workflow" >&2; exit 1 ;;
+              esac
+            done
+            if [ "$ready" = 1 ]; then exit 0; fi
+            sleep 10
+          done
+          echo 'CI did not finish successfully within the release gate' >&2
+          exit 1
+  publish:
+    name: Publish v0.1.0 Development Preview
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create and verify the initial prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'nekonoe41/OpenPeripheralCore'
+          test "$GITHUB_REF" = 'refs/heads/main'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.1.0") | .id')
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.1.0" --jq '.[] | select(.ref == "refs/tags/v0.1.0") | .object.sha')
+          if [ -n "$existing" ] || [ -n "$tag" ]; then
+            echo 'Existing release or tag: refusing to overwrite' >&2
+            exit 1
+          fi
+          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title 'v0.1.0 — Development Preview' --notes-file - <<'NOTES'
+          Initial public source preview of OpenPeripheralCore.
+
+          - Portable MCU HAL for six exact Microchip devices, STM32 HAL and CMSIS-Driver migration adapters, and offline technical assessment.
+          - Experimental normal Port Extenders and Q35 runtime CPU-less model/reference RTL.
+          - Linux and Windows host CI, reference RTL simulation, and six exact-device vendor CI jobs passed for this release commit.
+          - Physical hardware testing remains HIL_NOT_RUN. The Q35 resource screen fails; exact-device routing, CLB fit, and a deployable image remain blocked. This is not production or hardware qualification.
+          - Apache-2.0; preserve third-party notices. No vendor compiler, device-pack archive, or generated firmware is attached.
+
+          See README, SUPPORT_MATRIX.md, and CHANGELOG.md for usage and limitations.
+          NOTES
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" --json tagName,isPrerelease,isDraft,url

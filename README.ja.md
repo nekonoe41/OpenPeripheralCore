@@ -1,5 +1,9 @@
 # OpenPeripheralCore
 
+![OpenPeripheralCore — MCU共通HAL・移行・CPU-less研究](docs/assets/peripheral-core-logo-core-bridge.svg)
+
+[![Host checks](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml) [![Exact vendor compilers](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
+
 **v0.1.0 Development Preview** · [English（正本）](README.md) · [ドキュメント一覧](docs/README.md) · [対応・検証状況](SUPPORT_MATRIX.md)
 
 OpenPeripheralCore は、C の共通ペリフェラル契約、Microchip MCU の exact-device
@@ -10,8 +14,6 @@ CPU-less 動作を研究するモデル・参照 RTL も含みます。
 初回版は設計・評価・開発参加のための Preview です。**実機検証は
 `HIL_NOT_RUN`**。Host テスト、ベンダーコンパイル、実機動作を区別して記録します。
 各 MCU と評価ボードの制約は [SUPPORT_MATRIX](SUPPORT_MATRIX.md) を確認してください。
-
-[既存のプロジェクトロゴ](docs/assets/peripheral-core-logo-core-bridge.svg)
 
 ## できること
 

@@ -4,13 +4,17 @@
 
 const mc_normal_extender_board_t mc_normal_extender_unresolved_board = {0};
 
-#if defined(__GNUC__)
-__attribute__((weak))
+/* Select exactly one provider at compile time. MinGW/COFF weak definitions
+ * do not reliably satisfy this external reference; no weak override is needed. */
+#if defined(MC_NORMAL_EXTENDER_EV15N46A) && defined(MC_NORMAL_EXTENDER_EXTERNAL_BOARD)
+#error "Select only one normal extender board provider"
 #endif
+#if !defined(MC_NORMAL_EXTENDER_EV15N46A) && !defined(MC_NORMAL_EXTENDER_EXTERNAL_BOARD)
 const mc_normal_extender_board_t *mc_normal_extender_board(void)
 {
     return &mc_normal_extender_unresolved_board;
 }
+#endif
 
 mcu_hal_status_t mc_normal_extender_profile(
     const mc_normal_extender_board_t *board, pe_profile_t *profile)

@@ -62,8 +62,13 @@ documented experiments without describing them as validated hardware.
 
 ## Public CI and release
 
-Public workflows use GitHub-hosted runners, minimal read-only permissions,
-reviewed actions, and public vendor inputs. Do not expose credentials or
+Public CI workflows use GitHub-hosted runners, minimal read-only permissions,
+reviewed actions, and public vendor inputs. The one-time initial release workflow
+is separate: a maintainer-authorized main update with an explicit parent and
+commit-message guard must pass both CI workflows for the exact same commit.
+Only its final release job has contents-write permission; it never checks out
+or executes repository code and cannot publish from a pull request. Ordinary
+pushes do not authorize another release. Do not expose credentials or
 hardware access to untrusted contributions. Vendor packages are separate
 dependencies; they are not part of the published source license.
 

@@ -31,6 +31,8 @@ class PublicWorkflowTests(unittest.TestCase):
                 self.assertNotIn("pull_request_target", workflow["on"])
                 self.assertNotIn("secrets.", path.read_text())
                 for job in workflow["jobs"].values():
+                    if path.name != "first-preview-release.yml":
+                        self.assertEqual(job.get("permissions", workflow["permissions"]), {"contents": "read"})
                     self.assertNotIn("self-hosted", str(job.get("runs-on", "")))
                     self.assertFalse(job.get("continue-on-error", False))
                     self.assertTrue(job.get("steps"))
@@ -69,6 +71,29 @@ class PublicWorkflowTests(unittest.TestCase):
         commands = "\n".join(step.get("run", "") for step in job["steps"])
         self.assertIn("--run-yosys", commands)
         self.assertNotIn("|| true", commands)
+    def test_one_time_release_is_not_a_privileged_pr_workflow(self):
+        path = WORKFLOWS / "first-preview-release.yml"
+        workflow = read(path)
+        self.assertEqual(workflow["on"], {"push": {"branches": ["main"], "paths": [".github/workflows/first-preview-release.yml"]}})
+        gate, publish = workflow["jobs"]["gate"], workflow["jobs"]["publish"]
+        self.assertIn("github.repository == 'nekonoe41/OpenPeripheralCore'", gate["if"])
+        self.assertIn("github.ref == 'refs/heads/main'", gate["if"])
+        self.assertIn("github.event.before == '0ed2c49cce8181420e2154cdc76127d32313f095'", gate["if"])
+        self.assertIn("github.event.head_commit.message == 'Prepare OpenPeripheralCore v0.1.0 public preview'", gate["if"])
+        self.assertEqual(gate["permissions"], {"actions": "read", "contents": "read"})
+        self.assertEqual(publish["permissions"], {"contents": "write"})
+        self.assertEqual(publish["needs"], "gate")
+        for job in (gate, publish):
+            self.assertTrue(all("run" in step and "uses" not in step for step in job["steps"]))
+        commands = "\n".join(step["run"] for step in gate["steps"])
+        self.assertIn('for workflow in host.yml vendor.yml', commands)
+        self.assertIn('head_sha=$GITHUB_SHA', commands)
+        commands = "\n".join(step["run"] for step in publish["steps"])
+        self.assertIn('gh release create v0.1.0', commands)
+        self.assertIn('--target "$GITHUB_SHA"', commands)
+        self.assertIn('--prerelease', commands)
+        self.assertIn('refusing to overwrite', commands)
+
     def test_duplicate_keys_rejected(self):
         with self.assertRaises(ValueError):
             yaml.load("steps: []\nsteps: []\n", Loader=UniqueKeyLoader)

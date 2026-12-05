@@ -4,7 +4,7 @@ Project versions follow Semantic Versioning. During the 0.x Development Preview,
 interfaces may change between minor releases; changes and migration notes are
 recorded here. Published releases are created only from an approved snapshot.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-05
 
 ### Added
 
@@ -26,6 +26,14 @@ recorded here. Published releases are created only from an approved snapshot.
   reject capability borrowed from another device in the same pack.
 - Preserved upstream Arm copyright and modification notices in compact
   CMSIS-Driver declarations.
+
+### Initial public CI and presentation
+
+- Select the PIC32CM normal extender board provider explicitly rather than using
+  a weak linker definition, to support Windows/MinGW without changing the
+  fail-closed default or evaluation board behavior.
+- Show the project banner and live CI links in both entry-point READMEs.
+- Gate the first prerelease on the same commit passing host and vendor CI.
 
 ### Known limitations
 

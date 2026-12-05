@@ -27,7 +27,9 @@ typedef struct {
     mcu_hal_status_t (*fresh_session)(uint32_t *session);
 } mc_normal_extender_board_t;
 
-/* Default is unresolved. mc-eval links the concrete EV15N46A provider. */
+/* Default is unresolved. MC_NORMAL_EXTENDER_EV15N46A selects the concrete
+ * evaluation provider; MC_NORMAL_EXTENDER_EXTERNAL_BOARD selects a reviewed
+ * integrator-supplied provider. Define only one of these for the whole image. */
 extern const mc_normal_extender_board_t mc_normal_extender_unresolved_board;
 const mc_normal_extender_board_t *mc_normal_extender_board(void);
 

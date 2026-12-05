@@ -20,8 +20,10 @@ compiler, device family pack (DFP), and actual exit status.
 | `gc` | PIC32CM5112GC00064 | XC32 6.00 / PIC32CM-GC00_DFP 1.0.27 | PASS |
 
 Compile/link results were reproduced for all six targets on this candidate.
-The complete static-plus-compiler gates are recorded separately in the review
-evidence after the candidate is frozen.
+The initial public snapshot also passed [all six vendor CI jobs](https://github.com/nekonoe41/OpenPeripheralCore/actions/runs/47483566020).
+Use the [current vendor CI](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
+and [host CI](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml)
+for exact-commit results. Historical results are not proof for later commits.
 
 Run `python3 tools/mcu.py gate KEY` from the repository root after configuring
 the exact compiler and DFP. A passing gate records compile/link evidence under
@@ -89,7 +91,7 @@ experiment. [Reproduce the checks](experimental/q35-cpu-less/README.md).
 | Environment | Intended use | Verification boundary |
 | --- | --- | --- |
 | Linux + Python 3.10+ + C11 GCC/Clang | Host, mock, technical assessment, and vendor gates | Record results for the current candidate |
-| Windows + Python 3.10+ + C11 GCC/Clang | Host, mock, and technical assessment | Native Windows runtime: NOT_RUN |
+| Windows + Python 3.10+ + C11 GCC/Clang | Host, mock, and technical assessment | [Host CI by commit](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml); native Windows vendor tools NOT_RUN |
 | Linux or WSL + Bash | Vendor bootstrap scripts | Requires separate vendor downloads and their terms |
 | Icarus Verilog / Yosys + ABC | Optional CPU-less RTL/resource work | Tool versions and failed resource results must be retained |
 

@@ -1,5 +1,9 @@
 # OpenPeripheralCore
 
+![OpenPeripheralCore — portable MCU HAL, migration and CPU-less peripheral research](docs/assets/peripheral-core-logo-core-bridge.svg)
+
+[![Host checks](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml) [![Exact vendor compilers](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
+
 **v0.1.0 Development Preview** · [日本語](README.ja.md) · [Documentation](docs/README.md) · [Support matrix](SUPPORT_MATRIX.md)
 
 OpenPeripheralCore is a portable C peripheral contract with exact-device
@@ -12,8 +16,6 @@ preview is intended for engineering evaluation and contribution. Physical
 hardware validation is `HIL_NOT_RUN`; host tests and vendor compilation have
 separate meanings. See the [support matrix](SUPPORT_MATRIX.md) for current
 candidate results and board restrictions.
-
-[Existing project logo](docs/assets/peripheral-core-logo-core-bridge.svg)
 
 ## What is included
 
