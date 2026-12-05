@@ -253,7 +253,7 @@ def utc_now() -> str:
 
 def json_dump(value: Any, path: pathlib.Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
 def json_load(path: pathlib.Path) -> Any:
@@ -1150,15 +1150,15 @@ def write_reports(
     for item in audiences:
         if item == "customer":
             path = output_dir / "customer-readiness.html"
-            path.write_text(render_customer_html(assessment), encoding="utf-8")
+            path.write_text(render_customer_html(assessment), encoding="utf-8", newline="\n")
             json_dump(customer_safe(assessment), output_dir / "assessment.customer.json")
-            (output_dir / "customer-readiness.md").write_text(render_markdown(assessment, "customer"), encoding="utf-8")
+            (output_dir / "customer-readiness.md").write_text(render_markdown(assessment, "customer"), encoding="utf-8", newline="\n")
             written.extend([path, output_dir / "assessment.customer.json", output_dir / "customer-readiness.md"])
         elif item in {"technical", "fae"}:
             stem = "technical-report" if item == "technical" else "fae-technical"
             path = output_dir / f"{stem}.html"
-            path.write_text(render_fae_html(assessment), encoding="utf-8")
-            (output_dir / f"{stem}.md").write_text(render_markdown(assessment, "technical"), encoding="utf-8")
+            path.write_text(render_fae_html(assessment), encoding="utf-8", newline="\n")
+            (output_dir / f"{stem}.md").write_text(render_markdown(assessment, "technical"), encoding="utf-8", newline="\n")
             written.extend([path, output_dir / f"{stem}.md"])
     return written
 
@@ -1258,7 +1258,7 @@ def zip_deterministic(output: pathlib.Path, root: pathlib.Path, files: Sequence[
 def write_hash_manifest(root: pathlib.Path, files: Sequence[pathlib.Path]) -> pathlib.Path:
     lines = [f"{sha256_file(path)}  {path.relative_to(root).as_posix()}" for path in sorted(files)]
     target = root / "SHA256SUMS"
-    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return target
 
 
@@ -1267,8 +1267,8 @@ def package_customer_report(assessment: Mapping[str, Any], report_dir: pathlib.P
         root = pathlib.Path(temp_name)
         safe = customer_safe(assessment)
         json_dump(safe, root / "assessment.customer.json")
-        (root / "customer-readiness.html").write_text(render_customer_html(safe), encoding="utf-8")
-        (root / "customer-readiness.md").write_text(render_markdown(safe, "customer"), encoding="utf-8")
+        (root / "customer-readiness.html").write_text(render_customer_html(safe), encoding="utf-8", newline="\n")
+        (root / "customer-readiness.md").write_text(render_markdown(safe, "customer"), encoding="utf-8", newline="\n")
         (root / "README.txt").write_text(textwrap.dedent(f"""\
             {TOOL_NAME} customer report package
 
@@ -1281,7 +1281,7 @@ def package_customer_report(assessment: Mapping[str, Any], report_dir: pathlib.P
 
             Open customer-readiness.html in a browser. The report is a source/API
             readiness assessment, not a performance-equivalence or production approval.
-            """), encoding="utf-8")
+            """), encoding="utf-8", newline="\n")
         files = [path for path in root.iterdir() if path.is_file()]
         files.append(write_hash_manifest(root, files))
         zip_deterministic(output, root, files)
@@ -1365,7 +1365,7 @@ def bundle_customer_tool(output: pathlib.Path) -> None:
             source paths and project names. Review artifacts before sharing: technical
             metadata and fingerprints remain. Performance equivalence and board HIL
             require separate engineering validation.
-            """), encoding="utf-8")
+            """), encoding="utf-8", newline="\n")
         files = [path for path in root.rglob("*") if path.is_file()]
         files.append(write_hash_manifest(root, files))
         zip_deterministic(output, root, files)
@@ -1496,7 +1496,7 @@ def command_poc(args: argparse.Namespace) -> None:
     plan = build_poc_plan(assessment, args.target)
     output = pathlib.Path(args.output)
     json_dump(plan, output)
-    output.with_suffix(".md").write_text(render_poc_markdown(plan), encoding="utf-8")
+    output.with_suffix(".md").write_text(render_poc_markdown(plan), encoding="utf-8", newline="\n")
     print(output)
 
 

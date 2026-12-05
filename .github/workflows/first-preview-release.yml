@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'nekonoe41/OpenPeripheralCore' &&
       github.ref == 'refs/heads/main' &&
-      github.event.before == '234ce580b24d3d122226a8f8012ac16e9248f459' &&
+      github.event.before == '485670d7f31134f97ecfe5e3d0cb3ef4811fbfca' &&
       github.event.head_commit.message == 'Prepare OpenPeripheralCore v0.1.0 public preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 35

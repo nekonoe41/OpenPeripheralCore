@@ -40,7 +40,7 @@ def load(path: pathlib.Path):
 
 def dump(value, path: pathlib.Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
 def generate_fixture(fixture: pathlib.Path, output: pathlib.Path, expected: str) -> dict:
@@ -158,7 +158,7 @@ def tracked_files() -> list[pathlib.Path]:
 
 def write_checksums() -> None:
     lines = [f"{sha256(path)}  {path.relative_to(HERE).as_posix()}" for path in tracked_files()]
-    (HERE / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (HERE / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def verify_checksums() -> None:
@@ -190,7 +190,7 @@ def main() -> None:
             trials.append(generate_fixture(fixture, fixture / "trial", classification))
         value = summary(trials)
         dump(value, HERE / "trial-summary.json")
-        (HERE / "trial-summary.md").write_text(summary_markdown(value), encoding="utf-8")
+        (HERE / "trial-summary.md").write_text(summary_markdown(value), encoding="utf-8", newline="\n")
         write_checksums()
         print("representative STM32 trial outputs regenerated: PASS")
         return

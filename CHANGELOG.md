@@ -34,6 +34,8 @@ recorded here. Published releases are created only from an approved snapshot.
   fail-closed default or evaluation board behavior.
 - Link the full GPIO compatibility regression against explicit native mocks
   instead of relying on ELF linker garbage collection.
+- Preserve LF checkout and generated report bytes across Linux and Windows
+  without normalizing user-input fingerprints or relaxing byte comparisons.
 - Show the project banner and live CI links in both entry-point READMEs.
 - Gate the first prerelease on the same commit passing host and vendor CI.
 

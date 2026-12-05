@@ -78,7 +78,7 @@ class PublicWorkflowTests(unittest.TestCase):
         gate, publish = workflow["jobs"]["gate"], workflow["jobs"]["publish"]
         self.assertIn("github.repository == 'nekonoe41/OpenPeripheralCore'", gate["if"])
         self.assertIn("github.ref == 'refs/heads/main'", gate["if"])
-        self.assertIn("github.event.before == '234ce580b24d3d122226a8f8012ac16e9248f459'", gate["if"])
+        self.assertIn("github.event.before == '485670d7f31134f97ecfe5e3d0cb3ef4811fbfca'", gate["if"])
         self.assertIn("github.event.head_commit.message == 'Prepare OpenPeripheralCore v0.1.0 public preview'", gate["if"])
         self.assertEqual(gate["permissions"], {"actions": "read", "contents": "read"})
         self.assertEqual(publish["permissions"], {"contents": "write"})

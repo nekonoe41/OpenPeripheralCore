@@ -73,7 +73,7 @@ def load_tool():
 
 def dump(value: Any, path: pathlib.Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
 def validate_build(case: dict[str, str], require_build: bool) -> dict[str, Any]:
@@ -209,7 +209,7 @@ def main() -> None:
     value = validate(args.require_build)
     if args.write:
         dump(value, HERE / "validation-summary.json")
-        (HERE / "validation-summary.md").write_text(markdown(value), encoding="utf-8")
+        (HERE / "validation-summary.md").write_text(markdown(value), encoding="utf-8", newline="\n")
     print(json.dumps(value, indent=2, sort_keys=True))
 
 

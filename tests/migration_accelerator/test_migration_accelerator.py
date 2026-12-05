@@ -64,6 +64,24 @@ class MigrationAcceleratorTests(unittest.TestCase):
                 self.assertNotIn("\"sales\":", customer)
                 self.assertNotIn("opportunity_score", customer)
 
+    def test_report_bytes_are_lf_and_source_hash_is_exact(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            temp = pathlib.Path(temp_name)
+            project = temp / "input"
+            project.mkdir()
+            raw = b"void app(void) { HAL_GPIO_WritePin(GPIOA, 1, 1); }\r\n"
+            (project / "main.c").write_bytes(raw)
+            assessment = MA.assess_project(project, include_paths=True)
+            inventory = assessment["internal"]["file_inventory"]
+            self.assertEqual(inventory[0]["sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(inventory[0]["size"], len(raw))
+            output = temp / "assessment.json"
+            MA.json_dump(assessment, output)
+            reports = MA.write_reports(assessment, temp / "reports", "all")
+            for path in [output, *reports]:
+                self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
+            self.assertEqual((project / "main.c").read_bytes(), raw)
+
     def test_only_technical_report_commands_are_accepted(self) -> None:
         parser = MA.build_parser()
         with contextlib.redirect_stderr(io.StringIO()):
