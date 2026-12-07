@@ -1,5 +1,16 @@
 # G02: Independent FOC Oracle & `mjbots/moteus` Comparison Report
 
+## Resolution
+
+The inverse-Clarke stage now treats 28378 as Q14 (approximately √3) before
+the final division by two. G02 asserts all three phase duties and the V–W
+span against independent math for positive and negative beta, a zero-beta
+control, quarter-turns and mixed alpha/beta. The historical result below
+describes the pinned pre-fix baseline. The exact-binary Lean 4 evidence in
+`docs/AK512_FOC_LAN9253_LEAN4.md` describes an existing pinned ELF/PWM gate;
+it is **not** a proof of the new FOC math or a newly linked target image.
+No HIL is claimed.
+
 ## 1. Provenance & Licensing
 - **Target Repo / Base SHA**: `https://github.com/nekonoe41/OpenPeripheralCore.git` @ `6b85fc881be6e0ef342c7c45079e2e3eb599ad07`
 - **Target Under Test (unmodified)**: `src/core/foc_core.c`, `include/mcu_hal/foc.h`

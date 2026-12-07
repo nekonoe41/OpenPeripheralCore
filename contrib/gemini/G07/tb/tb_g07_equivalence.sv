@@ -229,7 +229,9 @@ module tb_g07_equivalence;
     logic [63:0] tx, rx, aborted_rx;
     logic [7:0] saved_ack, saved_gpio, saved_pwm;
     logic sampled;
-    integer i;
+    integer i, k, n;
+    logic [31:0] prng = 32'h35071280;
+    logic [63:0] corrupt;
 
     initial begin
         repeat (5) @(posedge clk);
@@ -383,6 +385,59 @@ module tb_g07_equivalence;
         if (g07_ack_sequence !== 8'h0D || g07_output_enabled || g07_lease_active ||
             g07_accepted_gpio !== 8'h00 || g07_accepted_pwm !== 8'h00)
             $fatal(1, "explicit disable failed");
+
+        // 12. Flip every individual command bit and check fail-closed behavior
+        // on both end-of-frame conventions, including the last CRC sample.
+        saved_ack = g07_ack_sequence;
+        tx = command_frame(8'hA5,8'hC5,8'h03,8'hA6,8'hE9,8'h02,8'h00);
+        for (k=0; k<64; k=k+1) begin
+            corrupt = tx ^ (64'd1 << k);
+            send_transaction(corrupt,64,k[0],1'b0,1'b0,rx);
+            if (g07_ack_sequence !== saved_ack || !g07_comm_error_sticky ||
+                g07_output_enabled || g07_pwm_output_gate)
+                $fatal(1, "single-bit corruption accepted (bit %0d)",k);
+        end
+
+        // 13. Independently target each reserved/magic/version bit, repair the
+        // CRC, and confirm structural checking alone still rejects the frame.
+        for (k=8; k<64; k=k+1) begin
+            if ((k>=56) || (k>=42 && k<=47) || (k>=8 && k<=23)) begin
+                corrupt = tx ^ (64'd1 << k);
+                corrupt[7:0] = crc8_56(corrupt[63:8]);
+                send_transaction(corrupt,64,k[0],1'b0,1'b0,rx);
+                if (g07_ack_sequence !== saved_ack || g07_output_enabled ||
+                    g07_pwm_output_gate)
+                    $fatal(1, "bad structure committed with valid CRC (bit %0d)",k);
+            end
+        end
+
+        // 14. Sweep frame sizes around the 64-bit limit, including samples far
+        // past overflow latch saturation. The correct frame still succeeds.
+        for (n=61;n<=70;n=n+1) begin
+            if (n!=64) begin
+                send_transaction(tx,n,n[0],1'b0,1'b0,rx);
+                if (g07_ack_sequence !== saved_ack || g07_output_enabled)
+                    $fatal(1,"bad frame size %0d committed",n);
+            end
+        end
+        send_transaction(tx,64,1'b1,1'b0,1'b0,rx);
+        if (g07_ack_sequence!==8'hC5 || !g07_output_enabled ||
+            g07_accepted_gpio!==8'hA6 || g07_accepted_pwm!==8'hE9)
+            $fatal(1,"recovery after invalid stream failed");
+
+        // 15. Deterministic varied payloads, edge priorities, and live snapshots.
+        for (k=0;k<128;k=k+1) begin
+            prng = prng ^ (prng << 13);
+            prng = prng ^ (prng >> 17);
+            prng = prng ^ (prng << 5);
+            adc_result = prng[25:16];
+            adc_valid = prng[26];
+            tx = command_frame(8'hA5,k[7:0],{6'b0,prng[25:24]},
+                               prng[23:16],prng[15:8],8'h02,8'h00);
+            send_transaction(tx,64,prng[0],prng[1]&&prng[0],prng[2]&&prng[0],rx);
+            if (!response_crc_ok(rx))
+                $fatal(1,"clean frame response lost integrity (%0d)",k);
+        end
 
         $display("G07 dual-instance engine equivalence & regression: PASS (%0d cycle/edge checks)", cycle_checks);
         $finish;

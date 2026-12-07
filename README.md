@@ -85,6 +85,9 @@ does not establish them.
 
 ## Experimental validation packages
 
+The validation lab records the [inverse-Clarke and compatibility fixes](contrib/gemini/README.md). The archived binary proof does not certify the newly linked FOC image.
+
+
 [The contribution lab](contrib/gemini/README.md) adds ten independently replayed
 host, documentation, and RTL research packages: LeRobot/FOC, ODRI, board
 inspection, capture export, migration oracles, Q35 area, Lean and CI evidence,

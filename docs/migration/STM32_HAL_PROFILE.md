@@ -21,9 +21,9 @@ to the same portable profile.
 
 ## Migration rules
 
-- Keep the traditional shifted STM32 I2C address passed to `HAL_I2C_*`.
-- Bind the actual peripheral clock before `HAL_SPI_Init`; bind the native I2C bus/frequency before `HAL_I2C_Init`.
-- Bind board GPIO tokens before `HAL_GPIO_Init`.
+- Pass an even, shifted STM32 I2C address (`0x10..0xEE`, corresponding to native `0x08..0x77`); reserved addresses and general call are not supported.
+- Bind the actual peripheral clock before `HAL_SPI_Init`; bind the native I2C bus/frequency before `HAL_I2C_Init`. An SPI prescaler that produces zero Hz is rejected and a native SPI timeout/I/O fault requires explicit reinitialization before retry.
+- Bind board GPIO tokens before `HAL_GPIO_Init`. Board-owned alternate-function pins accept the existing pin setup with `GPIO_NOPULL`; the shim will not silently apply or ignore a pull override.
 - Control software NSS with `HAL_GPIO_WritePin`; the SPI backend uses external
   CS ownership.
 - Bind the ADC reference voltage/full-scale and TIM source clock once during

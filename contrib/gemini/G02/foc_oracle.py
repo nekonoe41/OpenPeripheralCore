@@ -362,10 +362,11 @@ def main() -> int:
             ("clarke_park_270deg", 49152, 0, 8660, 0, 0, 0, 0, "sign flip: id=-10k"),
             ("mid_lut_trunc_128", 128, 10000, -5000, 0, 0, 0, 0, "8-bit LUT truncates 128->0"),
             ("inv_pure_d_0deg", 0, 0, 0, 16000, 0, 32768, 0, "vd=16k,vq=0 => v_beta=0 (match)"),
-            ("inv_pure_q_0deg", 0, 0, 0, 0, 16000, 32768, 0, "vd=0,vq=16k => v_beta=16k (0.5x BUG!)"),
-            ("inv_pure_d_90deg", 16384, 0, 0, 16000, 0, 32768, 0, "vd=16k@90deg => v_beta=16k (0.5x BUG!)"),
-            ("inv_mixed_45deg", 8192, 0, 0, 12000, 12000, 32768, 0, "v_alpha=0,v_beta=16970 (0.5x BUG!)"),
-            ("inv_neg_q_0deg", 0, 0, 0, 0, -16000, 32768, 0, "negative vq sign check (0.5x BUG!)"),
+            ("inv_pure_q_0deg", 0, 0, 0, 0, 16000, 32768, 0, "vd=0,vq=16k => v_beta=16k"),
+            ("inv_pure_d_90deg", 16384, 0, 0, 16000, 0, 32768, 0, "vd=16k@90deg => v_beta=16k"),
+            ("inv_mixed_45deg", 8192, 0, 0, 8000, 15000, 32768, 0, "alpha and beta both nonzero"),
+            ("inv_pure_d_270deg", 49152, 0, 0, 16000, 0, 32768, 0, "negative beta at 270deg"),
+            ("inv_neg_q_0deg", 0, 0, 0, 0, -16000, 32768, 0, "negative vq sign check"),
             ("boundary_id_clamp", 16384, 28000, 28000, 0, 0, 0, 0, "id=48496 -> id_meas clamped 32767"),
         ]
 
@@ -396,17 +397,16 @@ def main() -> int:
                 check(abs(p["id"] - m["id"]) <= 1e-2, f"{name}: math vs moteus id")
                 check(abs(p["iq"] - m["iq"]) <= 1e-2, f"{name}: math vs moteus iq")
 
-            if name == "inv_pure_d_0deg":
-                # v_beta == 0 -> OPC, Pure Math, moteus all match within 2 ticks
-                check(abs(o.du - p["du"]) <= 2 and abs(o.dv - p["dv"]) <= 2, f"{name}: pure_d duty match")
-                check(abs(p["du"] - m["du"]) <= 1 and abs(p["dv"] - m["dv"]) <= 1, f"{name}: math vs moteus duty")
-            elif name in ("inv_pure_q_0deg", "inv_pure_d_90deg", "inv_neg_q_0deg"):
-                # Quantify the exact 0.5x v_beta defect in foc_core.c:156-157:
-                # OPC dv-dw is half of Pure Math / moteus dv-dw
-                opc_span = o.dv - o.dw
-                math_span = p["dv"] - p["dw"]
-                check(abs(opc_span - 0.5 * math_span) <= 3.0, f"{name}: expected 0.5x v_beta span")
-                check(abs(p["dv"] - m["dv"]) <= 1.0, f"{name}: math vs moteus match")
+            if name.startswith("inv_"):
+                for phase in ("du", "dv", "dw"):
+                    actual = getattr(o, phase)
+                    expected = p[phase]
+                    check(abs(actual - expected) <= 2,
+                          f"{name}: {phase} {actual} differs from math {expected}")
+                    check(abs(expected - m[phase]) <= 1, f"{name}: math vs moteus {phase}")
+                # Common-mode injection cancels in the line-to-line span.
+                check(abs((o.dv - o.dw) - (p["dv"] - p["dw"])) <= 2,
+                      f"{name}: inverse Clarke V-W span")
 
         print("\n=== [B] Angle Wrap (0..65535 & -pi..pi equivalence) ===")
         runner.init(PERIOD, 80, 0, 0)
@@ -507,7 +507,7 @@ def main() -> int:
     if failures:
         print(f"\nSUMMARY: {len(failures)} FAILED")
         return 1
-    print("\nSUMMARY: ALL CHECKS PASSED (including quantified Inverse-Clarke v_beta 0.5x & moteus convention diffs)")
+    print("\nSUMMARY: ALL CHECKS PASSED (including corrected inverse Clarke and moteus convention differences)")
     return 0
 
 

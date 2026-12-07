@@ -1,26 +1,17 @@
 `timescale 1ns/1ps
 
-// G07 isolated area-screened realization of the Q35 true CPU-less R3 engine.
-// Base SHA: 6b85fc881be6e0ef342c7c45079e2e3eb599ad07
+// Experimental G07 engine area revision. Same R3 command/response contract:
+// 24-bit staging shifts over sequence/GPIO/PWM slots; only the two flag bits
+// are stored. A serial fixed-field/CRC checker replaces the byte buffer and
+// CRC result latch. During the CRC slot the receiver shifts the expected
+// residue out MSB-first. The coincident end/sample case inspects the final
+// bit before admitting the frame. The separate count-full bit is sticky until
+// start; low bit 0/1 distinguishes a full frame from overflow.
+// Enable and lease are the same state: asynchronous reset, lease timeout,
+// and accepted enable/disable are their only writers. MISO, timeout and PWM
+// priorities remain covered by the reference comparisons.
 //
-// Design rule (strict non-overlap with Draft PR #1 @ 1cb1091f5d308b532c8bfa0c5b39dc091cf4ac4a):
-//   PR #1 already applies: (1) bit-serial RX removing rx_shift, (2) residual-zero
-//   CRC-8 removing rx_crc_match, (3) merging lease_active into output_enabled and
-//   compressing tx_status_snapshot to 5 bits with shared byte 3/5 and logical_gpio_out,
-//   and (4) folding tx_crc into the shared response_byte MUX.
-//
-//   G07 intentionally retains the base byte-assembled RX path (rx_shift), explicit
-//   rx_crc_match FF, and independent lease_active FF, and introduces five orthogonal
-//   area reductions while preserving 100% of response bytes, CRC-8/ATM, and cycle timing:
-//     G07-1: Volatile-only status snapshot (2 FF: adc_valid, pwm_busy; invariant bits read live)
-//     G07-2: Bit-first TX MUX + feedback-zero tx_crc shift-out during byte 7
-//     G07-3: Shared single 8-bit RX/CRC equality comparator across bytes 0, 2, 5, 6, and 7
-//     G07-4: 1-bit incremental PWM-change detector reusing TX bit4 during byte 4
-//     G07-5: 3-stage byte-serial staging chain (staged_sequence <- staged_gpio <- staged_pwm)
-//            and explicit DFFE-friendly output commit/clear factoring.
-//
-// NOTE: Generic Yosys 4-LUT / FF / BLE lower-bound screening only.
-//       Official Microchip CLB Synthesizer fit remains BLOCKED_UNTIL_EXACT_CLB_DEVICE_IMAGE.
+// Generic LUT4/FF screen only; not a physical PIC18F56Q35 CLB fit claim.
 module q35_true_cpu_less_r3_engine_v2_g07 (
     input  logic       clk,
     input  logic       reset_n,
@@ -56,14 +47,10 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
     output logic       pwm_busy
 );
 
-    localparam logic [7:0] COMMAND_MAGIC = 8'hA5;
     localparam logic [7:0] RESPONSE_MAGIC = 8'h5A;
-    localparam logic [7:0] PROTOCOL_VERSION = 8'h02;
 
     logic [6:0] rx_count;
-    logic [6:0] rx_shift;
     logic [7:0] rx_crc;
-    logic       rx_crc_match;
     logic       rx_structure_ok;
     logic [7:0] staged_sequence;
     logic [1:0] staged_flags;
@@ -80,20 +67,8 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
     logic [9:0] tx_adc_snapshot;
     logic [7:0] tx_crc;
 
-    function automatic logic [7:0] crc8_next_bit(
-        input logic [7:0] state,
-        input logic       data_bit
-    );
-        logic feedback;
-        begin
-            feedback = state[7] ^ data_bit;
-            crc8_next_bit = {state[6:0], 1'b0};
-            if (feedback)
-                crc8_next_bit = crc8_next_bit ^ 8'h07;
-        end
-    endfunction
-
-    wire output_gate = output_enabled && lease_active;
+    assign lease_active = output_enabled;
+    wire output_gate = output_enabled;
     always_comb begin
         logical_gpio_out = output_gate ? accepted_gpio : 8'h00;
         pwm_duty_out = accepted_pwm;
@@ -137,48 +112,22 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             default: tx_payload_bit = 1'b0;
         endcase
 
-        if (!frame_active || rx_count[6]) begin
-            miso_bit = 1'b0;
-        end else if (tx_in_crc) begin
-            miso_bit = response_abort ? ~tx_crc[7] : tx_crc[7];
-        end else begin
-            miso_bit = response_abort ? 1'b0 : tx_payload_bit;
-        end
+        miso_bit = frame_active && !rx_count[6] && ((tx_in_crc && (response_abort ^ tx_crc[7])) || (!response_abort && tx_payload_bit));
     end
 
     // Gating feedback to 0 during byte 7 turns the CRC shift register into a
     // pure MSB-first serializer, removing the 8:1 TX CRC output MUX.
     wire       tx_crc_fb = !tx_in_crc && (tx_crc[7] ^ miso_bit);
     wire [7:0] tx_crc_next = {tx_crc[6:0], 1'b0} ^ (tx_crc_fb ? 8'h07 : 8'h00);
-    wire [7:0] assembled_rx_byte = {rx_shift[6:0], mosi_bit};
-    wire [7:0] rx_crc_after_bit = crc8_next_bit(rx_crc, mosi_bit);
-
-    // G07-3: Shared single 8-bit comparator across bytes 0, 2, 5, 6, and 7 (CRC).
-    logic [7:0] expected_rx_byte;
-    always_comb begin
-        case (byte_idx)
-            3'd0:    expected_rx_byte = COMMAND_MAGIC;
-            3'd2:    expected_rx_byte = {6'h00, assembled_rx_byte[1:0]};
-            3'd5:    expected_rx_byte = PROTOCOL_VERSION;
-            3'd6:    expected_rx_byte = 8'h00;
-            default: expected_rx_byte = rx_crc;
-        endcase
-    end
-    wire rx_byte_eq = (assembled_rx_byte == expected_rx_byte);
-    wire rx_byte_check_en = (byte_idx == 3'd0) || (byte_idx == 3'd2) ||
-                            (byte_idx == 3'd5) || (byte_idx == 3'd6);
+    wire [7:0] rx_crc_after_bit = {rx_crc[6:0],1'b0} ^ ((rx_crc[7] ^ mosi_bit) && !tx_in_crc ? 8'h07 : 8'h00);
 
     wire sample_now = sample_bit_pulse && frame_active && !(rx_count[6] && rx_count[0]);
-    wire [6:0] count_at_frame_end =
-        rx_count + ((frame_end_pulse && sample_now) ? 7'd1 : 7'd0);
-    wire crc_match_at_frame_end =
-        (frame_end_pulse && sample_now && rx_count == 7'd63)
-            ? rx_byte_eq
-            : rx_crc_match;
+    wire final_sample = sample_now && (rx_count == 7'd63);
+    wire fixed_check_en = byte_idx==0 || (byte_idx==2 && bit_idx<6) || byte_idx==5 || byte_idx==6;
+    wire expected_rx_bit = ((byte_idx==0) && !(bit_idx[0]^bit_idx[2])) || ((byte_idx==5) && (bit_idx==6));
+    wire rx_bad = (mosi_bit != (tx_in_crc ? rx_crc[7] : expected_rx_bit));
     wire wire_valid_at_frame_end =
-        (count_at_frame_end == 7'd64) &&
-        rx_structure_ok &&
-        crc_match_at_frame_end;
+        rx_structure_ok && ((rx_count[6] && !(rx_count[0] || sample_now)) || (final_sample && !rx_bad));
 
     wire effective_output_enabled = output_enabled && !lease_timeout_pulse;
     wire effective_pwm_busy = pwm_busy && !pwm_apply_done_pulse;
@@ -205,9 +154,7 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             frame_active <= 1'b0;
             response_abort <= 1'b0;
             rx_count <= 7'd0;
-            rx_shift <= 7'h00;
             rx_crc <= 8'h00;
-            rx_crc_match <= 1'b0;
             rx_structure_ok <= 1'b1;
             staged_sequence <= 8'h00;
             staged_flags <= 2'b00;
@@ -222,7 +169,6 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             accepted_gpio <= 8'h00;
             accepted_pwm <= 8'h00;
             output_enabled <= 1'b0;
-            lease_active <= 1'b0;
             comm_error_sticky <= 1'b0;
             lease_expired_sticky <= 1'b0;
             pwm_busy <= 1'b0;
@@ -241,8 +187,6 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             adc_trigger_pulse <= frame_end_pulse;
 
             if (timeout_active) begin
-                output_enabled <= 1'b0;
-                lease_active <= 1'b0;
                 pwm_busy <= 1'b0;
                 lease_expired_sticky <= 1'b1;
                 if (frame_active && !frame_end_pulse)
@@ -250,6 +194,7 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             end
 
             if (timeout_active || commit_valid) begin
+                output_enabled <= commit_enable;
                 accepted_gpio <= commit_enable ? staged_gpio : 8'h00;
                 accepted_pwm  <= commit_enable ? staged_pwm  : 8'h00;
             end
@@ -262,8 +207,7 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
                 response_abort <= 1'b0;
                 rx_count <= 7'd0;
                 rx_crc <= 8'h00;
-                rx_crc_match <= 1'b0;
-                rx_structure_ok <= 1'b1;
+                    rx_structure_ok <= 1'b1;
                 staged_pwm_diff <= 1'b0;
                 tx_adc_valid_snap <= adc_valid;
                 tx_pwm_busy_snap <= pwm_busy;
@@ -272,31 +216,21 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
             end
 
             if (sample_now) begin
-                rx_shift <= assembled_rx_byte[6:0];
                 if (!rx_count[6]) begin
                     tx_crc <= tx_crc_next;
-                    if (!tx_in_crc)
-                        rx_crc <= rx_crc_after_bit;
+                    rx_crc <= rx_crc_after_bit;
+                    if (rx_bad && (fixed_check_en || tx_in_crc))
+                        rx_structure_ok <= 1'b0;
                     if (byte_idx == 3'd4 && (mosi_bit != bit4))
                         staged_pwm_diff <= 1'b1;
-                    if (bit_idx == 3'd7) begin
-                        if (rx_byte_check_en && !rx_byte_eq)
-                            rx_structure_ok <= 1'b0;
-                        if (tx_in_crc)
-                            rx_crc_match <= rx_byte_eq;
-                        // G07-5: 3-stage byte-serial staging chain with single enable.
-                        // Bytes 1, 3, 4 shift in sequence -> gpio -> pwm deterministically
-                        // before any valid 64-bit commit, so frame-start clear is unneeded.
-                        if (byte_idx == 3'd1 || byte_idx == 3'd3 || byte_idx == 3'd4) begin
-                            staged_sequence <= staged_gpio;
-                            staged_gpio <= staged_pwm;
-                            staged_pwm <= assembled_rx_byte;
-                        end
-                        if (byte_idx == 3'd2)
-                            staged_flags <= assembled_rx_byte[1:0];
-                    end
+                    if (byte_idx == 3'd1 || byte_idx == 3'd3 || byte_idx == 3'd4)
+                        {staged_sequence,staged_gpio,staged_pwm} <=
+                            {staged_sequence[6:0],staged_gpio,staged_pwm,mosi_bit};
+                    if (byte_idx == 3'd2 && bit_idx[2:1]==3)
+                        staged_flags <= {staged_flags[0],mosi_bit};
                 end
-                rx_count <= rx_count + 7'd1;
+                rx_count[5:0] <= rx_count[5:0] + 6'd1;
+                if (&rx_count[5:0]) rx_count[6] <= 1'b1;
             end
 
             if (frame_end_pulse) begin
@@ -310,12 +244,8 @@ module q35_true_cpu_less_r3_engine_v2_g07 (
                     end
                     ack_sequence <= staged_sequence;
                     if (commit_disable) begin
-                        output_enabled <= 1'b0;
-                        lease_active <= 1'b0;
                         pwm_busy <= 1'b0;
                     end else begin
-                        output_enabled <= 1'b1;
-                        lease_active <= 1'b1;
                         if (!effective_output_enabled)
                             pwm_busy <= 1'b0;
                         else if (requested_pwm_change)

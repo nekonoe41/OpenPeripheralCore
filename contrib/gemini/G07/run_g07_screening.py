@@ -63,14 +63,15 @@ def parse_yosys_stat(json_path: pathlib.Path, module: str) -> dict[str, Any]:
     }
 
 
-def yosys_screen(yosys: str, tmp: pathlib.Path, label: str, top_mod: str, srcs: list[pathlib.Path]) -> dict[str, Any]:
+def yosys_screen(yosys: str, tmp: pathlib.Path, label: str, top_mod: str, srcs: list[pathlib.Path], abc_script: pathlib.Path | None = None) -> dict[str, Any]:
     out = tmp / f"{label}.json"
     src_args = " ".join(str(p) for p in srcs)
+    abc_opts = f" -script {abc_script}" if abc_script else ""
     script = (
         f"read_verilog -sv {src_args}; "
         f"hierarchy -check -top {top_mod}; "
         "proc; flatten; opt; memory; opt; techmap; opt; "
-        "abc -lut 4; clean; "
+        f"abc -lut 4{abc_opts}; clean; "
         f"tee -o {out} stat -json"
     )
     run_cmd([yosys, "-q", "-p", script])
@@ -83,7 +84,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pr1-engine", type=pathlib.Path,
                         help="Pinned engine RTL from the public PR #1 snapshot")
+    parser.add_argument("--abc-script", type=pathlib.Path,
+                        help="Use this ABC script for all mapped baseline/candidate designs")
+    parser.add_argument("--max-engine-ble", type=int,
+                        help="Fail if the isolated G07 engine exceeds this generic lower bound")
     args = parser.parse_args()
+    if args.abc_script:
+        args.abc_script = args.abc_script.resolve()
     if args.pr1_engine is None:
         pr1_data = subprocess.run(
             ["git", "show", f"{PR1_SHA}:rtl/q35_true_cpu_less_r3_engine_v2.sv"],
@@ -131,12 +138,12 @@ def main() -> None:
         pr1_engine.write_bytes(pr1_data)
 
         results = [
-            yosys_screen(yosys, tmp, "base_engine", "q35_true_cpu_less_r3_engine_v2", [BASE_ENGINE]),
-            yosys_screen(yosys, tmp, "base_top", "q35_true_cpu_less_r3_top_v2", [BASE_ENGINE, BASE_FRONTEND, BASE_TOP]),
-            yosys_screen(yosys, tmp, "pr1_engine", "q35_true_cpu_less_r3_engine_v2", [pr1_engine]),
-            yosys_screen(yosys, tmp, "pr1_top", "q35_true_cpu_less_r3_top_v2", [pr1_engine, BASE_FRONTEND, BASE_TOP]),
-            yosys_screen(yosys, tmp, "g07_engine", "q35_true_cpu_less_r3_engine_v2_g07", [G07_ENGINE]),
-            yosys_screen(yosys, tmp, "g07_top", "q35_true_cpu_less_r3_top_v2_g07", [G07_ENGINE, BASE_FRONTEND, G07_TOP]),
+            yosys_screen(yosys, tmp, "base_engine", "q35_true_cpu_less_r3_engine_v2", [BASE_ENGINE], args.abc_script),
+            yosys_screen(yosys, tmp, "base_top", "q35_true_cpu_less_r3_top_v2", [BASE_ENGINE, BASE_FRONTEND, BASE_TOP], args.abc_script),
+            yosys_screen(yosys, tmp, "pr1_engine", "q35_true_cpu_less_r3_engine_v2", [pr1_engine], args.abc_script),
+            yosys_screen(yosys, tmp, "pr1_top", "q35_true_cpu_less_r3_top_v2", [pr1_engine, BASE_FRONTEND, BASE_TOP], args.abc_script),
+            yosys_screen(yosys, tmp, "g07_engine", "q35_true_cpu_less_r3_engine_v2_g07", [G07_ENGINE], args.abc_script),
+            yosys_screen(yosys, tmp, "g07_top", "q35_true_cpu_less_r3_top_v2_g07", [G07_ENGINE, BASE_FRONTEND, G07_TOP], args.abc_script),
         ]
 
         print("\n=== 3. Screening Summary (Generic 4-LUT / FF / BLE Lower-Bound) ===", flush=True)
@@ -149,6 +156,10 @@ def main() -> None:
             )
         print("\nDeployment boundary: BLOCKED_UNTIL_EXACT_CLB_DEVICE_IMAGE")
         print("NOTE: Generic Yosys 4-LUT/FF screening does NOT claim official Microchip CLB fit.")
+        if args.max_engine_ble is not None:
+            engine = next(row for row in results if row["label"] == "g07_engine")
+            if engine["ble_lower_bound"] > args.max_engine_ble:
+                raise SystemExit("G07 generic engine exceeds requested LUT4/FF lower bound")
 
 
 if __name__ == "__main__":

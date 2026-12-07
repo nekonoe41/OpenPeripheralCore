@@ -29,19 +29,19 @@ all: build
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(BIN_STM32): test_stm32_oracle.c oracle_native.c oracle_native.h | $(BUILD_DIR)
+$(BIN_STM32): test_stm32_oracle.c oracle_native.c oracle_native.h $(SRC_TIME) $(SRC_STM32) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(INC_CORE) $(INC_STM32) \
 		$(SRC_TIME) oracle_native.c $(SRC_STM32) test_stm32_oracle.c -o $@
 
-$(BIN_CMSIS): test_cmsis_oracle.c oracle_native.c oracle_native.h | $(BUILD_DIR)
+$(BIN_CMSIS): test_cmsis_oracle.c oracle_native.c oracle_native.h $(SRC_TIME) $(SRC_CMSIS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(INC_CORE) $(INC_CMSIS) \
 		$(SRC_TIME) oracle_native.c $(SRC_CMSIS) test_cmsis_oracle.c -o $@
 
-$(BIN_DIFF): test_mock_vs_impl.c | $(BUILD_DIR)
+$(BIN_DIFF): test_mock_vs_impl.c $(SRC_TIME) $(SRC_MOCK) $(SRC_STM32) $(SRC_CMSIS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(INC_CORE) $(INC_STM32) $(INC_CMSIS) $(INC_MOCK) \
 		$(SRC_TIME) $(SRC_MOCK) $(SRC_STM32) $(SRC_CMSIS) test_mock_vs_impl.c -o $@
 
-$(BIN_FAILVEC): test_minimal_failing_vectors.c oracle_native.c oracle_native.h | $(BUILD_DIR)
+$(BIN_FAILVEC): test_minimal_failing_vectors.c oracle_native.c oracle_native.h $(SRC_TIME) $(SRC_STM32) $(SRC_CMSIS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(INC_CORE) $(INC_STM32) $(INC_CMSIS) \
 		$(SRC_TIME) oracle_native.c $(SRC_STM32) $(SRC_CMSIS) test_minimal_failing_vectors.c -o $@
 

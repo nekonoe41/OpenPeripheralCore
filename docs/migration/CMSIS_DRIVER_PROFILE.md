@@ -8,9 +8,12 @@ names needed by the implemented profile and are licensed under Apache-2.0.
 
 - `Driver_SPI0`: master, 8-bit, modes 0-3, transfer/send/receive, MSB-first,
   target-dependent LSB-first, software SS callback, SS-unused, bus speed, and
-  default transmit value.
+  default transmit value. If native reopen fails after closing the old setup,
+  the driver is left unconfigured; an explicit successful configuration is
+  required before a transfer. A native timeout/I/O fault also closes it.
 - `Driver_I2C0`: 7-bit master, 100/400 kHz, transmit, receive, and staged
-  write/read repeated-START sequences.
+  write/read repeated-START sequences. Staging requires an initialized, powered,
+  open driver.
 - `Driver_GPIO0`: setup, direction, push-pull/open-drain, none/pull-up, and
   read/write.
 
