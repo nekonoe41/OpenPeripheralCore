@@ -1,0 +1,9 @@
+name = "dspic33ak_verify"
+version = "0.1.0"
+defaultTargets = ["DsPIC33AKVerify"]
+
+[[lean_lib]]
+name = "ExtractedBinaries"
+
+[[lean_lib]]
+name = "DsPIC33AKVerify"
