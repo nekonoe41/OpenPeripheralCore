@@ -1,0 +1,6 @@
+{"schema_version": "g10.comm_trace.v1", "record_type": "run_metadata", "run_id": "neg_mixed_direction", "transport_id": "odri_raw_ethernet", "data_provenance": "synthetic_fixture", "measurement_span": "host_tx_to_host_rx_12ax", "direction": "round_trip", "axis_count": 12, "update_period_us": 1000, "payload_bytes": 127, "expected_sample_count": 5, "public_spec_ref": "odri_raw_ethernet", "notes": "Negative fixture: sample seq=2 is one_way inside a round_trip run."}
+{"record_type": "sample", "seq": 0, "direction": "round_trip", "host_us": 45.0, "bus_us": 82.0, "mcu_us": 63.0}
+{"record_type": "sample", "seq": 1, "direction": "round_trip", "host_us": 45.5, "bus_us": 82.2, "mcu_us": 63.1}
+{"record_type": "sample", "seq": 2, "direction": "one_way", "host_us": 22.0, "bus_us": 41.0, "mcu_us": 31.0}
+{"record_type": "sample", "seq": 3, "direction": "round_trip", "host_us": 45.2, "bus_us": 82.1, "mcu_us": 63.2}
+{"record_type": "sample", "seq": 4, "direction": "round_trip", "host_us": 45.1, "bus_us": 82.0, "mcu_us": 63.0}

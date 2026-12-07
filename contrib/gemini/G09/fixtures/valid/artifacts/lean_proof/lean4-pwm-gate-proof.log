@@ -1,0 +1,4 @@
+[lean_proof] toolchain=leanprover/lean4:v4.14.0
+[lean_proof] theorem=pwm_gate_bounds
+[lean_proof] axioms=standard
+[lean_proof] status=PASS

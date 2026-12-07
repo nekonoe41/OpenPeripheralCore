@@ -1,0 +1,6 @@
+{
+  "target": "PIC18F56Q35",
+  "compiler": "XC8 4.00",
+  "dfp": "PIC18F-Q_DFP 1.30.487",
+  "gate": "PREHIL_STATIC_READY_FOR_HARDWARE"
+}

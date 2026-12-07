@@ -1,0 +1,7 @@
+# disclaimer: Host-side reference model only; no real hardware bandwidth, DMA throughput, or hardware sampling performance is claimed or verified.
+# meta: state=COMPLETE,resolution_us=1,triggered=1,trigger_seq=2,trigger_tick=102,wrap_count=0,missing_count=0,overflow=1,overflow_lost_count=2
+seq,tick,rel_time_us,missing,gpio0,gpio1
+1,101,0,0,1,0
+2,102,1,0,0,1
+3,103,2,0,1,1
+4,104,3,0,1,0

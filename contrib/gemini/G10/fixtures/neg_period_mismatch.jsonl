@@ -1,0 +1,6 @@
+{"schema_version": "g10.comm_trace.v1", "record_type": "run_metadata", "run_id": "neg_period_mismatch", "transport_id": "lan9253_ethercat", "data_provenance": "synthetic_fixture", "measurement_span": "host_tx_to_host_rx_12ax", "direction": "round_trip", "axis_count": 12, "update_period_us": 500, "payload_bytes": 128, "expected_sample_count": 5, "public_spec_ref": "lan9253_ethercat", "notes": "Negative fixture: update_period_us=500 differs from 1000."}
+{"record_type": "sample", "seq": 0, "direction": "round_trip", "host_us": 21.0, "bus_us": 35.0, "mcu_us": 31.0}
+{"record_type": "sample", "seq": 1, "direction": "round_trip", "host_us": 21.2, "bus_us": 35.1, "mcu_us": 31.2}
+{"record_type": "sample", "seq": 2, "direction": "round_trip", "host_us": 21.1, "bus_us": 35.2, "mcu_us": 31.1}
+{"record_type": "sample", "seq": 3, "direction": "round_trip", "host_us": 21.3, "bus_us": 35.0, "mcu_us": 31.3}
+{"record_type": "sample", "seq": 4, "direction": "round_trip", "host_us": 21.0, "bus_us": 35.1, "mcu_us": 31.0}

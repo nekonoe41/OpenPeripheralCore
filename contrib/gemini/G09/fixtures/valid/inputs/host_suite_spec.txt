@@ -1,0 +1,4 @@
+# G09 Fixture: Host Smoke Specification
+suite=host_portable_semantics
+commands=tools/mcu.py smoke; tools/validate_arm_migration.py; harness/mcu_hal/run.py --mode migration
+hil_claim=false

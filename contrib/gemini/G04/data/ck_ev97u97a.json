@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "package_id": "G04",
+  "base_commit_sha": "6b85fc881be6e0ef342c7c45079e2e3eb599ad07",
+  "inspected_date": "2026-12-07",
+  "board_id": "ck-ev97u97a",
+  "family": "dsPIC33CK",
+  "board": {
+    "vendor": "Microchip Technology",
+    "name": "dsPIC33C Touch-CAN-LIN Curiosity Development Board (EV97U97A)",
+    "part_numbers": ["EV97U97A"],
+    "configuration_type": "integrated_evaluation_board",
+    "debugger": "Integrated PICkit On-Board 4 (PKOB4) via Micro-B USB J1; optional external ICSP on J4 (PGx3)",
+    "repo_profile_ref": null
+  },
+  "target_mcu": {
+    "part_number": "dsPIC33CK1024MP710",
+    "core": "16-bit dsPIC33CK single-core DSC (ISO 26262 compliant)",
+    "package": "100-pin TQFP",
+    "pin_count": 100,
+    "flash_kb": 1024,
+    "sram_kb": 128
+  },
+  "references": [
+    {
+      "doc_id": "DS70005531B",
+      "revision": "Rev. B (October 2026)",
+      "title": "dsPIC33C Touch-CAN-LIN Curiosity Development Board User Guide",
+      "kind": "user_guide",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf",
+      "license_note": "Microchip Technology Inc. official documentation."
+    },
+    {
+      "doc_id": "DS70005496D",
+      "revision": "Rev. D (2022-2026)",
+      "title": "dsPIC33CK1024MP710 Family Data Sheet",
+      "kind": "datasheet",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf",
+      "license_note": "Microchip Technology Inc. official documentation."
+    }
+  ],
+  "operating_voltage": {
+    "status": "confirmed_usable",
+    "mcu_vdd_min_v": 3.0,
+    "mcu_vdd_max_v": 3.6,
+    "board_default_v": 3.3,
+    "board_selectable_v": [3.3],
+    "io_voltage_domain": "3.3V (dsPIC3V3 rail derived from 5V-to-3.3V LDO)",
+    "selection_mechanism": "J6 selects between 5V USB power (J1) or external +5V VDC (J5, max 6V) feeding the onboard 5V-to-3.3V LDO.",
+    "notes": [
+      "dsPIC33CK1024MP710 operates at 3.0V to 3.6V (DC to 100 MIPS at -40C to +125C; DC to 70 MIPS at -40C to +150C).",
+      "External supply on J5 must not exceed 6V to avoid damaging the 3.3V LDO."
+    ],
+    "citations": [
+      {
+        "doc_id": "DS70005496D",
+        "section": "Operating Conditions",
+        "page": "1",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"
+      },
+      {
+        "doc_id": "DS70005531B",
+        "section": "2.1 Powering the Board & Fig. A-1 Schematic",
+        "page": "11, 20",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"
+      }
+    ]
+  },
+  "clock_configuration": {
+    "status": "confirmed_usable",
+    "max_cpu_freq_mhz": 100.0,
+    "external_oscillators": [
+      {
+        "designator": "X1",
+        "frequency_hz": 8000000,
+        "populated": true,
+        "mcu_pins": ["RB0"],
+        "part_or_type": "Microchip DSC6011JI1B-008.0000 8.000 MHz single-ended MEMS clock oscillator",
+        "notes": "Wired via R44 (75 ohm) to pin 42 CLKI_AN5_RB0 (EC mode) as verified in Fig. A-1 schematic and BOM."
+      }
+    ],
+    "internal_oscillators": [
+      "8 MHz Internal Fast RC (FRC) oscillator",
+      "32 kHz Low-Power RC (LPRC) oscillator",
+      "8 MHz Backup Fast RC (BFRC) oscillator"
+    ],
+    "pll_summary": "High-frequency PLL + Auxiliary PLL supporting up to 100 MIPS CPU (-40C to +125C) and high-resolution PWM/ADC clocks.",
+    "citations": [
+      {
+        "doc_id": "DS70005531B",
+        "section": "Table A-1 Pinout (pin 42), Fig. A-1 Schematic, Appendix B BOM",
+        "page": "18, 20, 35",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"
+      },
+      {
+        "doc_id": "DS70005496D",
+        "section": "Operating Conditions & Ch. 9 Oscillator with High-Frequency PLL",
+        "page": "1, 402-411",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"
+      }
+    ]
+  },
+  "pin_mux": {
+    "mechanism": "Peripheral Pin Select (PPS) via RPn remappable I/O pins plus fixed-function pins for I2C, ADC, High-Res PWM, and ICSP.",
+    "summary": "dsPIC33CK1024MP710 100-pin TQFP pins are directly routed to dual mikroBUS Click A/B headers (J9/J10), dual Xplained Pro headers, CAN/CAN-FD, LIN, SENT, capacitive touch pads (via J19), potentiometer (via J8), voltage sense/VREF (via J17), RGB/status LEDs, and PKOB4.",
+    "citations": [
+      {
+        "doc_id": "DS70005531B",
+        "section": "A.2 Pinout Table A-1 & A.3 Schematics Fig. A-1",
+        "page": "17-20",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"
+      },
+      {
+        "doc_id": "DS70005496D",
+        "section": "8.4 Peripheral Pin Select (PPS)",
+        "page": "304-312",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"
+      }
+    ],
+    "pins": [
+      {
+        "mcu_pin": "RB0",
+        "package_pin": 42,
+        "board_net": "CLKI_AN5_RB0",
+        "headers_or_peripherals": ["On-board 8.000 MHz MEMS Oscillator X1"],
+        "alternate_functions": ["OSCI", "CLKI", "AN5", "RP32", "RB0"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "18, 20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RA5",
+        "package_pin": 79,
+        "board_net": "RP96_RA5",
+        "headers_or_peripherals": ["mikroBUS Click A SCK (J9)", "mikroBUS Click B SCK (J10)"],
+        "alternate_functions": ["RP96", "APWM2L", "RA5"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC5",
+        "package_pin": 82,
+        "board_net": "RP53_RC5",
+        "headers_or_peripherals": ["mikroBUS Click A MISO (J9)", "mikroBUS Click B MISO (J10)"],
+        "alternate_functions": ["RP53", "PWM5L", "ASCL2", "RC5"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC11",
+        "package_pin": 84,
+        "board_net": "RP59_RC11",
+        "headers_or_peripherals": ["mikroBUS Click A MOSI (J9)", "mikroBUS Click B MOSI (J10)"],
+        "alternate_functions": ["RP59", "PWM7L", "RC11"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RA6",
+        "package_pin": 95,
+        "board_net": "RP97_RA6",
+        "headers_or_peripherals": ["mikroBUS Click A CS (J9)"],
+        "alternate_functions": ["RP97", "APWM1H", "RA6"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RF15",
+        "package_pin": 76,
+        "board_net": "RP95_RF15",
+        "headers_or_peripherals": ["mikroBUS Click B CS (J10)"],
+        "alternate_functions": ["RP95", "APWM3L", "RF15"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RD4",
+        "package_pin": 85,
+        "board_net": "ASDA3_RD4",
+        "headers_or_peripherals": ["mikroBUS Click A SDA (J9)", "mikroBUS Click B SDA (J10)"],
+        "alternate_functions": ["RP68", "ASDA3", "RD4"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RD3",
+        "package_pin": 86,
+        "board_net": "ASCL3_RD3",
+        "headers_or_peripherals": ["mikroBUS Click A SCL (J9)", "mikroBUS Click B SCL (J10)"],
+        "alternate_functions": ["RP67", "ASCL3", "RD3"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC8",
+        "package_pin": 58,
+        "board_net": "ASDA1_RC8",
+        "headers_or_peripherals": ["Xplained Pro 1 SDA", "Xplained Pro 2 SDA"],
+        "alternate_functions": ["RP56", "ASDA1", "SCK2", "RC8"],
+        "status": "confirmed_conflict_or_restricted",
+        "notes": "PCB Rev 4 swapped ASDA1 and ASCL1 nets on Xplained Pro headers relative to Rev 3.",
+        "citations": [{"doc_id": "DS70005531B", "section": "A.1 Revision History & Table A-1", "page": "17-18", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC9",
+        "package_pin": 59,
+        "board_net": "ASCL1_RC9",
+        "headers_or_peripherals": ["Xplained Pro 1 SCL", "Xplained Pro 2 SCL"],
+        "alternate_functions": ["RP57", "ASCL1", "SDI2", "RC9"],
+        "status": "confirmed_conflict_or_restricted",
+        "notes": "PCB Rev 4 swapped ASDA1 and ASCL1 nets on Xplained Pro headers relative to Rev 3.",
+        "citations": [{"doc_id": "DS70005531B", "section": "A.1 Revision History & Table A-1", "page": "17-18", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC10",
+        "package_pin": 83,
+        "board_net": "PWM7H_RC10",
+        "headers_or_peripherals": ["mikroBUS Click A PWM (J9)"],
+        "alternate_functions": ["RP58", "PWM7H", "RC10"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RC4",
+        "package_pin": 80,
+        "board_net": "PWM5H_RC4",
+        "headers_or_peripherals": ["mikroBUS Click B PWM (J10)"],
+        "alternate_functions": ["RP52", "PWM5H", "ASDA2", "RC4"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RA0",
+        "package_pin": 18,
+        "board_net": "AN0_RA0",
+        "headers_or_peripherals": ["J8 2-pin header", "On-board 10kOhm Potentiometer (when J8 shunted)"],
+        "alternate_functions": ["OA1OUT", "AN0", "CMP1A", "RA0"],
+        "status": "confirmed_usable",
+        "notes": "Removing J8 shunt isolates potentiometer from AN0_RA0.",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table 2-1, Table A-1, Fig. A-1", "page": "14, 17, 20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RE0",
+        "package_pin": 2,
+        "board_net": "AN20_RE0",
+        "headers_or_peripherals": ["J17 Analog Options (Click A AN / VBAT sense / 2.5V VREF)"],
+        "alternate_functions": ["AN20", "CMP5C", "RE0"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "2.5.2 AN20/AN21 Connection & Table A-1", "page": "15-17", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RE1",
+        "package_pin": 4,
+        "board_net": "AN21_RE1",
+        "headers_or_peripherals": ["J17 Analog Options (Click B AN / 5V sense / 2.5V VREF)"],
+        "alternate_functions": ["AN21", "CMP6C", "RE1"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "2.5.2 AN20/AN21 Connection & Table A-1", "page": "15-17", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RB1",
+        "package_pin": 43,
+        "board_net": "AN6_RB1",
+        "headers_or_peripherals": ["Xplained Pro 1"],
+        "alternate_functions": ["OSCO", "CLKO", "AN6", "RP33", "RB1"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "18, 20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RB12",
+        "package_pin": 97,
+        "board_net": "RP44_PWM2H_RB12",
+        "headers_or_peripherals": ["On-board RGB LED (Red)"],
+        "alternate_functions": ["TDI", "RP44", "PWM2H", "RB12"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RB10",
+        "package_pin": 92,
+        "board_net": "RP42_PWM3H_RB10",
+        "headers_or_peripherals": ["On-board RGB LED (Green)"],
+        "alternate_functions": ["TMS", "RP42", "PWM3H", "RB10"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RD1",
+        "package_pin": 90,
+        "board_net": "RP65_PWM4H_RD1",
+        "headers_or_peripherals": ["On-board RGB LED (Blue)"],
+        "alternate_functions": ["RP65", "PWM4H", "RD1"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RB5",
+        "package_pin": 68,
+        "board_net": "PGD3_RB5",
+        "headers_or_peripherals": ["PKOB4 / J4 ICSP PGD3"],
+        "alternate_functions": ["PGD3", "RP37", "SDA2", "RB5"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      },
+      {
+        "mcu_pin": "RB6",
+        "package_pin": 69,
+        "board_net": "PGC3_RB6",
+        "headers_or_peripherals": ["PKOB4 / J4 ICSP PGC3"],
+        "alternate_functions": ["PGC3", "RP38", "SCL2", "RB6"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}]
+      }
+    ]
+  },
+  "onboard_conflicts": [
+    {
+      "conflict_id": "CK-CONFLICT-CLICK-SPI-SHARED",
+      "involved_pins": ["RA5", "RC5", "RC11"],
+      "involved_peripherals": ["spi", "i2s"],
+      "severity": "medium",
+      "isolation_mechanism": "Separate chip-select pins (RA6 for Click A, RF15 for Click B); remove conflicting Click board if using exclusive SPI/I2S.",
+      "description": "mikroBUS Click A (J9) and Click B (J10) share SCK (RA5), MISO (RC5), and MOSI (RC11). Additionally, only 2 of the MCU's 3 SPI modules are available to user applications (1 is reserved for Secure Subsystem).",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"},
+        {"doc_id": "DS70005496D", "section": "Peripheral Features Note 1", "page": "2-3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "CK-CONFLICT-I2C-SHARED-AND-REV4-SWAP",
+      "involved_pins": ["RD4", "RD3", "RC8", "RC9"],
+      "involved_peripherals": ["i2c"],
+      "severity": "medium",
+      "isolation_mechanism": "Use unique 7-bit I2C addresses across shared Click A/B (RD4/RD3) or XPRO1/2 (RC8/RC9); verify PCB revision (R3 vs R4) for XPRO ASDA1/ASCL1 net order.",
+      "description": "Click A & B share ASDA3/ASCL3 (RD4/RD3); Xplained Pro 1 & 2 share ASDA1/ASCL1 (RC8/RC9), and PCB Rev 4 swapped ASDA1/ASCL1 on XPRO headers.",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "A.1 Revision History & Table A-1", "page": "17-19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "CK-CONFLICT-AN20-AN21-MUX",
+      "involved_pins": ["RE0", "RE1"],
+      "involved_peripherals": ["adc"],
+      "severity": "low",
+      "isolation_mechanism": "Configure J17 shunt jumpers to choose among Click A/B AN, VBAT/5V sense dividers, or 2.5V VREF.",
+      "description": "AN20 (RE0) and AN21 (RE1) are jumper-multiplexed via J17.",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "2.5.2 AN20/AN21 Connection", "page": "15-16", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "CK-CONFLICT-CLKI-RB0",
+      "involved_pins": ["RB0"],
+      "involved_peripherals": ["adc", "gpio"],
+      "severity": "high",
+      "isolation_mechanism": "Remove R44 (75 ohm) if disconnecting external 8 MHz MEMS oscillator X1.",
+      "description": "RB0 (AN5/RP32) is driven by onboard 8.000 MHz MEMS clock oscillator X1 via R44.",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "Fig. A-1 Schematic", "page": "20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "CK-CONFLICT-RGB-PWM",
+      "involved_pins": ["RB12", "RB10", "RD1"],
+      "involved_peripherals": ["pwm", "gpio"],
+      "severity": "medium",
+      "isolation_mechanism": "Use Click A PWM (RC10/PWM7H) or Click B PWM (RC4/PWM5H) for unconflicted PWM.",
+      "description": "RGB LED is connected to PWM2H (RB12), PWM3H (RB10), and PWM4H (RD1).",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "CK-CONFLICT-ICSP-I2C2",
+      "involved_pins": ["RB5", "RB6"],
+      "involved_peripherals": ["i2c", "gpio"],
+      "severity": "high",
+      "isolation_mechanism": "Dedicated to PKOB4 / J4 ICSP (PGD3/PGC3) during active debug.",
+      "description": "RB5 (SDA2) and RB6 (SCL2) are occupied by PKOB4 programming/debug interface.",
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    }
+  ],
+  "peripherals": {
+    "gpio": {
+      "status": "confirmed_usable",
+      "summary": "Unconflicted GPIO pins are available on mikroBUS Click A/B (RA6, RF15, RC10, RC4) and Xplained Pro 1 (RB1, etc.).",
+      "candidate_pins": ["RA6", "RF15", "RC10", "RC4", "RB1"],
+      "conflicts_or_restrictions": [
+        "RB0 is driven by 8 MHz MEMS clock; RB5/RB6 are ICSP; CAN/LIN/SENT/USB-UART/PKOB4-UART/LEDs/switches occupy their assigned pins."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "Table A-1", "page": "17-19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    "spi": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "Two of three MCU SPI modules are user-accessible (1 reserved for Secure Subsystem); Click A and Click B share SCK/MISO/MOSI (RA5/RC5/RC11) with separate CS pins (RA6, RF15).",
+      "candidate_pins": ["RA5", "RC5", "RC11", "RA6", "RF15"],
+      "conflicts_or_restrictions": [
+        "CK-CONFLICT-CLICK-SPI-SHARED: Click A & B share SPI bus lines; only 2 user SPI instances on dsPIC33CK1024MP710."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005496D", "section": "Peripheral Features Note 1 & Ch. 17 SPI", "page": "2-3, 840", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"},
+        {"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    "i2c": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "Three I2C modules on MCU; ASDA3/ASCL3 (RD4/RD3) shared between Click A & B, ASDA1/ASCL1 (RC8/RC9) shared between XPRO1 & 2 (with R3->R4 net swap), and SDA2/SCL2 (RB5/RB6) occupied by ICSP.",
+      "candidate_pins": ["RD4", "RD3", "RC8", "RC9"],
+      "conflicts_or_restrictions": [
+        "CK-CONFLICT-I2C-SHARED-AND-REV4-SWAP: shared buses across headers and PCB Rev 4 ASDA1/ASCL1 net swap.",
+        "CK-CONFLICT-ICSP-I2C2: I2C2 pins RB5/RB6 conflict with PKOB4 ICSP."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005531B", "section": "A.1 Revision History & Table A-1", "page": "17-19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"},
+        {"doc_id": "DS70005496D", "section": "Ch. 18 I2C", "page": "868", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"}
+      ]
+    },
+    "i2s": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "The two user-available SPI/I2S modules support Audio Codec / I2S mode via PPS, but EV97U97A has no onboard I2S codec and shares Click A/B SPI pins.",
+      "candidate_pins": ["RA5", "RC5", "RC11", "RA6"],
+      "conflicts_or_restrictions": [
+        "No onboard I2S codec or dedicated audio-rate MCLK source.",
+        "Shares the 2 user-available SPI/I2S modules and Click A/B bus pins."
+      ],
+      "unconfirmed_items": [
+        "Audio sample-rate clock accuracy from 8 MHz MEMS oscillator not measured."
+      ],
+      "citations": [
+        {"doc_id": "DS70005496D", "section": "Peripheral Features, Table 1, Ch. 17 SPI (Audio Codec Support)", "page": "2, 5, 840", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"},
+        {"doc_id": "DS70005531B", "section": "Table A-1", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    "adc": {
+      "status": "confirmed_usable",
+      "summary": "Five 12-bit 3.5 MSPS ADC modules (up to 28 channels); unconflicted inputs on Xplained Pro 1 (AN6/RB1, etc.) and J8 (AN0/RA0, pot isolatable by removing J8), plus J17-muxed AN20/AN21.",
+      "candidate_pins": ["RA0", "RB1", "RE0", "RE1"],
+      "conflicts_or_restrictions": [
+        "AN0/RA0 connects to 10kOhm pot when J8 is shunted; AN20/AN21 are jumper-muxed on J17; 6 touch channels are muxed with XPRO2 on J19.",
+        "Note DS70005531B Table A-1 p. 19 typo labels pin 75 as AN10_RB10 whereas Fig. A-1 p. 20 shows pin 75 is AN10/RB8."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005496D", "section": "Advanced Analog Features & Ch. 13 ADC", "page": "2, 674", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"},
+        {"doc_id": "DS70005531B", "section": "2.5.2, 2.5.3, Table A-1, Fig. A-1", "page": "15-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    },
+    "pwm": {
+      "status": "confirmed_usable",
+      "summary": "Up to 12 independent high-resolution PWM pairs (250 ps); unconflicted outputs exposed on Click A PWM (RC10/PWM7H) and Click B PWM (RC4/PWM5H).",
+      "candidate_pins": ["RC10", "RC4"],
+      "conflicts_or_restrictions": [
+        "PWM2H (RB12), PWM3H (RB10), and PWM4H (RD1) drive the onboard RGB LED."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005496D", "section": "High-Resolution PWM & Ch. 12", "page": "2, 547", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33CK1024MP710-Family-Data-Sheet-DS70005496.pdf"},
+        {"doc_id": "DS70005531B", "section": "Table A-1 & Fig. A-1", "page": "19-20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33C-Touch-CAN-LIN-Curiosity-Development-Board-User-Guide-DS70005531.pdf"}
+      ]
+    }
+  },
+  "unverified_scope": [
+    {
+      "item": "EV97U97A CAD/Gerber Board Design Files ZIP archive",
+      "reason": "Hosted under Microchip secure download URL (/downloads/secure/...) requiring authenticated account; inspection relied on publicly downloadable DS70005531B Rev. B schematics and tables.",
+      "status": "unconfirmed"
+    },
+    {
+      "item": "Physical board electrical measurements and PCB revision verification (R3 vs R4)",
+      "reason": "No physical EV97U97A hardware measurement performed in G04; R3 vs R4 XPRO I2C net order depends on physical board revision.",
+      "status": "unconfirmed"
+    }
+  ]
+}

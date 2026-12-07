@@ -1,0 +1,12 @@
+{
+  "domain": "target_build",
+  "schema_version": 3,
+  "target": "PIC18F56Q35",
+  "gate": "PREHIL_STATIC_READY_FOR_HARDWARE",
+  "compiler": "XC8 4.00",
+  "dfp": "PIC18F-Q_DFP 1.30.487",
+  "scope": {
+    "target_compile_link": "passed",
+    "flash_hil_electrical_timing": "not_run"
+  }
+}

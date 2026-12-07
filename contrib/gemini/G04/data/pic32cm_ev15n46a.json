@@ -1,0 +1,438 @@
+{
+  "schema_version": 1,
+  "package_id": "G04",
+  "base_commit_sha": "6b85fc881be6e0ef342c7c45079e2e3eb599ad07",
+  "inspected_date": "2026-12-07",
+  "board_id": "pic32cm-ev15n46a",
+  "family": "PIC32CM",
+  "board": {
+    "vendor": "Microchip Technology",
+    "name": "PIC32CM MC00 Curiosity Pro Evaluation Kit (EV15N46A)",
+    "part_numbers": ["EV15N46A"],
+    "configuration_type": "integrated_evaluation_board",
+    "debugger": "On-board Embedded Debugger (EDBG) via Micro-B DEBUG USB (SWD on PA30/PA31, Virtual COM on PA06/PA07, DGI SPI/I2C/GPIO)",
+    "repo_profile_ref": "boards/profiles/pic32cm1216mc00048-curiosity-pro-ev15n46a.json"
+  },
+  "target_mcu": {
+    "part_number": "PIC32CM1216MC00048",
+    "core": "Arm Cortex-M0+ (up to 48 MHz)",
+    "package": "48-pin TQFP/VQFN",
+    "pin_count": 48,
+    "flash_kb": 128,
+    "sram_kb": 16
+  },
+  "references": [
+    {
+      "doc_id": "DS70005440A",
+      "revision": "Rev. A (2020)",
+      "title": "PIC32CM MC00 Curiosity Pro User Guide",
+      "kind": "user_guide",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf",
+      "license_note": "Microchip Technology Inc. official documentation."
+    },
+    {
+      "doc_id": "DS60001638E",
+      "revision": "Rev. E (2023)",
+      "title": "PIC32CM MC00 Family Data Sheet",
+      "kind": "datasheet",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf",
+      "license_note": "Microchip Technology Inc. official documentation."
+    },
+    {
+      "doc_id": "OPC-EV15N46A-PROFILE",
+      "revision": "commit 6b85fc88",
+      "title": "OpenPeripheralCore board profile pic32cm1216mc00048-curiosity-pro-ev15n46a.json",
+      "kind": "repo_profile",
+      "url": "https://github.com/nekonoe41/OpenPeripheralCore/blob/6b85fc881be6e0ef342c7c45079e2e3eb599ad07/boards/profiles/pic32cm1216mc00048-curiosity-pro-ev15n46a.json",
+      "license_note": "OpenPeripheralCore repository (Apache-2.0)."
+    }
+  ],
+  "operating_voltage": {
+    "status": "confirmed_usable",
+    "mcu_vdd_min_v": 2.7,
+    "mcu_vdd_max_v": 5.5,
+    "board_default_v": 3.3,
+    "board_selectable_v": [3.3, 5.0],
+    "io_voltage_domain": "3.3V (production default) or 5.0V via VCC_SEL J102 (VCC_TARGET_P3V3_P5V0)",
+    "selection_mechanism": "3-pin header J102 (VCC_SEL) jumper JS101 selects 5.0V (pins 1-2) or 3.3V (pins 2-3, production default). MCU power passes through current-measurement header J101.",
+    "notes": [
+      "PIC32CM1216MC00048 supports true 5V operation (2.7V to 5.5V, DC to 48 MHz).",
+      "CAUTION (DS70005440A p. 12): Maximum I/O pin tolerance tracks selected VDD; applying 5V signals when J102 is set to 3.3V can damage the board."
+    ],
+    "citations": [
+      {
+        "doc_id": "DS60001638E",
+        "section": "Operating Conditions & 6.2.1 Power Supplies",
+        "page": "1, 24",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"
+      },
+      {
+        "doc_id": "DS70005440A",
+        "section": "4.2.2 Caution, 4.2.3 VCC Selection Header (J102), Table 4-22 Jumpers",
+        "page": "12-13, 19",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"
+      }
+    ]
+  },
+  "clock_configuration": {
+    "status": "confirmed_usable",
+    "max_cpu_freq_mhz": 48.0,
+    "external_oscillators": [
+      {
+        "designator": "XOSC32K (32.768 kHz)",
+        "frequency_hz": 32768,
+        "populated": true,
+        "mcu_pins": ["PA00", "PA01"],
+        "part_or_type": "Mounted 32.768 kHz external crystal oscillator",
+        "notes": "Mounted by default on PA00 (XIN32) and PA01 (XOUT32); zero-ohm resistor jumpers allow isolation."
+      },
+      {
+        "designator": "XOSC (12 MHz footprint)",
+        "frequency_hz": 12000000,
+        "populated": false,
+        "mcu_pins": ["PA14", "PA15"],
+        "part_or_type": "Unpopulated Epson TSX-3225 crystal footprint",
+        "notes": "Not populated by default; PA15 is shared with EXT2 pin 15 (SPI_SS_A). Relocate R307/R308 and R309/R310 to connect external 12 MHz crystal."
+      }
+    ],
+    "internal_oscillators": [
+      "48 MHz Internal Oscillator (OSC48M)",
+      "32.768 kHz Internal Oscillator (OSC32K)",
+      "32.768 kHz Ultra-Low-Power Internal Oscillator (OSCULP32K)"
+    ],
+    "pll_summary": "48 MHz to 96 MHz Fractional Digital Phase Locked Loop (FDPLL96M) with Generic Clock Controller (GCLK); max CPU frequency 48 MHz.",
+    "citations": [
+      {
+        "doc_id": "DS70005440A",
+        "section": "4.3.3 Crystals & Table 4-22 Jumpers (R307-R310)",
+        "page": "15, 20",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"
+      },
+      {
+        "doc_id": "DS60001638E",
+        "section": "Operating Conditions & Ch. 11-15 Clock System / OSCCTRL / OSC32KCTRL",
+        "page": "1, 40-132",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"
+      }
+    ]
+  },
+  "pin_mux": {
+    "mechanism": "PORT Peripheral Multiplexing (PMUX groups A-I) per pin via PINCFGn and PMUXn registers.",
+    "summary": "48-pin PIC32CM1216MC00048 pins are routed to Curiosity Pro EXT1/EXT2 headers, Arduino Uno-compatible headers (J800-J804), EDBG (SWD, CDC UART, DGI SPI/I2C/GPIO), LIN transceiver (ATA663211), SOIC-8 Crypto footprint, DAC header (J700), VREF header (J701), LED0, and SW0.",
+    "citations": [
+      {
+        "doc_id": "DS60001638E",
+        "section": "4.4 48-pin VQFN/48-pin TQFP Pinout and Multiplexing & Ch. 27 PORT",
+        "page": "19-21, 389",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"
+      },
+      {
+        "doc_id": "DS70005440A",
+        "section": "4.2.1 EXT1/EXT2, 4.2.2 Arduino Connectors, 4.3 Peripherals, 4.5 EDBG",
+        "page": "10-23",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"
+      }
+    ],
+    "pins": [
+      {
+        "mcu_pin": "PA08",
+        "package_pin": 13,
+        "board_net": "PA08",
+        "headers_or_peripherals": ["EXT2 pin 3 (ADC+)", "Arduino J803 pin 5 (ADC4/AIN8)"],
+        "alternate_functions": ["NMI", "AIN[8]", "SERCOM0/PAD[0]", "SERCOM2/PAD[0]", "TCC0/WO[0]", "TCC1/WO[2]", "PDEC[0]"],
+        "status": "confirmed_usable",
+        "notes": "Resolves repo profile blocked_reason: PA08/TCC0/WO[0] is confirmed on EXT2 pin 3 and Arduino J803 pin 5 (disconnect conflicting shield loads when probing).",
+        "citations": [
+          {"doc_id": "DS60001638E", "section": "4.4 48-pin Pinout and Multiplexing", "page": "19", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"},
+          {"doc_id": "DS70005440A", "section": "Table 4-2 EXT2 & Table 4-4 J803 Analog", "page": "11-12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "PB10",
+        "package_pin": 19,
+        "board_net": "PB10_TCC0_4",
+        "headers_or_peripherals": ["EXT1 pin 7 (PWM+)"],
+        "alternate_functions": ["EXTINT[10]", "TC1/WO[0]", "TCC0/WO[4]", "GCLK/IO[4]"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-1 EXT1 & 5.4 Schematics", "page": "11, 30", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PB11",
+        "package_pin": 20,
+        "board_net": "PB11_TCC0_5",
+        "headers_or_peripherals": ["EXT1 pin 8 (PWM-)"],
+        "alternate_functions": ["EXTINT[11]", "TC1/WO[1]", "TCC0/WO[5]", "GCLK/IO[5]"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-1 EXT1 & 5.4 Schematics", "page": "11, 30", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA04",
+        "package_pin": 9,
+        "board_net": "PA04_A2_ADC0_4",
+        "headers_or_peripherals": ["Arduino J803 pin 3 (ADC2/AIN4)"],
+        "alternate_functions": ["AIN[4]", "SERCOM0/PAD[0]", "TCC0/WO[0]"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-4 J803 Analog & 5.4 Schematics", "page": "12, 30", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA24",
+        "package_pin": 33,
+        "board_net": "PA24_USER_LED",
+        "headers_or_peripherals": ["On-board Yellow LED0 (active-low)"],
+        "alternate_functions": ["GPIO", "SERCOM3/PAD[2]", "TC1/WO[0]"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-12 LED Connection", "page": "15", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA25",
+        "package_pin": 34,
+        "board_net": "SW0",
+        "headers_or_peripherals": ["On-board Mechanical User Button SW0 (active-low, internal pull-up required)"],
+        "alternate_functions": ["GPIO", "SERCOM3/PAD[3]", "TC1/WO[1]"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-13 Mechanical Buttons", "page": "15", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA28",
+        "package_pin": 37,
+        "board_net": "PA28",
+        "headers_or_peripherals": ["EXT2 pin 9 (IRQ/GPIO)"],
+        "alternate_functions": ["EXTINT[8]", "GCLK/IO[0]", "GPIO"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-2 EXT2", "page": "11", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA16",
+        "package_pin": 25,
+        "board_net": "PA16_D12_MISO_S1_0",
+        "headers_or_peripherals": ["EXT1 pin 17", "EXT2 pin 17", "Arduino J801 D12 & J800 MISO", "EDBG DGI SPI MISO (R614)", "PDEC"],
+        "alternate_functions": ["SERCOM1/PAD[0]", "SERCOM3/PAD[0]", "TCC2/WO[0]", "TCC0/WO[6]", "PDEC/QDI[0]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-7, 4-21, 4-25", "page": "11, 13, 17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"},
+          {"doc_id": "DS60001638E", "section": "4.4 48-pin Pinout and Multiplexing", "page": "20", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "PA17",
+        "package_pin": 26,
+        "board_net": "PA17_S1_1",
+        "headers_or_peripherals": ["EXT1 pin 15 (SPI_SS_A)", "EDBG DGI SPI SS", "PDEC"],
+        "alternate_functions": ["SERCOM1/PAD[1]", "SERCOM3/PAD[1]", "TCC2/WO[1]", "TCC0/WO[7]", "PDEC/QDI[1]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-1 EXT1 & Table 4-25 DGI SPI", "page": "11, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA18",
+        "package_pin": 27,
+        "board_net": "PA18_D11_MOSI_S1_2",
+        "headers_or_peripherals": ["EXT1 pin 16", "EXT2 pin 16", "Arduino J801 D11 & J800 MOSI", "EDBG DGI SPI MOSI", "PDEC"],
+        "alternate_functions": ["SERCOM1/PAD[2]", "SERCOM3/PAD[2]", "TC4/WO[0]", "TCC0/WO[2]", "PDEC/QDI[2]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-7, 4-25", "page": "11, 13, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA19",
+        "package_pin": 28,
+        "board_net": "PA19_D13_SCK_S1_3",
+        "headers_or_peripherals": ["EXT1 pin 18", "EXT2 pin 18", "Arduino J801 D13 & J800 SCK", "EDBG DGI SPI SCK"],
+        "alternate_functions": ["SERCOM1/PAD[3]", "SERCOM3/PAD[3]", "TC4/WO[1]", "TCC0/WO[3]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-7, 4-25", "page": "11, 13, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA12",
+        "package_pin": 21,
+        "board_net": "PA12_D14_SDA_S2_0",
+        "headers_or_peripherals": ["EXT1 pin 11", "EXT2 pin 11", "Arduino J801 D14/SDA", "Crypto SOIC-8", "EDBG DGI I2C SDA"],
+        "alternate_functions": ["SERCOM2/PAD[0]", "TCC2/WO[0]", "TCC0/WO[6]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-20, 4-26", "page": "11, 13, 16, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA13",
+        "package_pin": 22,
+        "board_net": "PA13_D15_SCL_S2_1",
+        "headers_or_peripherals": ["EXT1 pin 12", "EXT2 pin 12", "Arduino J801 D15/SCL", "Crypto SOIC-8", "EDBG DGI I2C SCL"],
+        "alternate_functions": ["SERCOM2/PAD[1]", "TCC2/WO[1]", "TCC0/WO[7]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-20, 4-26", "page": "11, 13, 16, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA10",
+        "package_pin": 15,
+        "board_net": "PA10_D7_GPIO_LIN_TX",
+        "headers_or_peripherals": ["EXT2 pin 5", "Arduino J804 D7", "ATA663211 LIN TXD", "EDBG DGI GPIO0 (R618)"],
+        "alternate_functions": ["SERCOM0/PAD[2]", "SERCOM2/PAD[2]", "TCC1/WO[0]", "TCC0/WO[2]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-2, 4-5, 4-16, 4-21, 4-27", "page": "11, 13, 16-17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA11",
+        "package_pin": 16,
+        "board_net": "PA11_D8_GPIO_LIN_RX",
+        "headers_or_peripherals": ["EXT2 pin 6", "Arduino J801 D8", "ATA663211 LIN RXD", "EDBG DGI GPIO1 (R619)"],
+        "alternate_functions": ["SERCOM0/PAD[3]", "SERCOM2/PAD[3]", "TCC1/WO[1]", "TCC0/WO[3]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Tables 4-2, 4-6, 4-16, 4-21, 4-27", "page": "11, 13, 16-17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA30",
+        "package_pin": 45,
+        "board_net": "PA30_SWD_SWCLK",
+        "headers_or_peripherals": ["EDBG SWD Clock (R612)"],
+        "alternate_functions": ["SWCLK", "SERCOM1/PAD[2]", "TCC1/WO[0]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-21 & Table 4-23 SWD", "page": "17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      },
+      {
+        "mcu_pin": "PA31",
+        "package_pin": 46,
+        "board_net": "PA31_SWD_SWDIO",
+        "headers_or_peripherals": ["EDBG SWD Data (R611)"],
+        "alternate_functions": ["SWDIO", "SERCOM1/PAD[3]", "TCC1/WO[1]"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005440A", "section": "Table 4-21 & Table 4-23 SWD", "page": "17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}]
+      }
+    ]
+  },
+  "onboard_conflicts": [
+    {
+      "conflict_id": "MC-CONFLICT-SPI-SHARED",
+      "involved_pins": ["PA16", "PA17", "PA18", "PA19"],
+      "involved_peripherals": ["spi"],
+      "severity": "high",
+      "isolation_mechanism": "Remove R614 to disconnect PA16 from EDBG DGI MISO; avoid simultaneous EXT1, EXT2, Arduino shield, PDEC, and DGI SPI usage.",
+      "description": "SERCOM1 SPI lines (PA16/PA18/PA19 + PA17 SS) are simultaneously routed to EXT1, EXT2, Arduino J800/J801, EDBG DGI SPI, and PDEC.",
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-7, 4-21, 4-25", "page": "11, 13, 17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "MC-CONFLICT-I2C-SHARED",
+      "involved_pins": ["PA12", "PA13"],
+      "involved_peripherals": ["i2c"],
+      "severity": "medium",
+      "isolation_mechanism": "Ensure unique 7-bit I2C addresses and disable DGI I2C if sharing EXT1, EXT2, Arduino D14/D15, or populated Crypto SOIC-8 device.",
+      "description": "SERCOM2 I2C lines (PA12 SDA, PA13 SCL) are shared across EXT1, EXT2, Arduino J801, Crypto SOIC-8 footprint, and EDBG DGI I2C.",
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-20, 4-26", "page": "11, 13, 16, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "MC-CONFLICT-LIN-DGI-EXT2",
+      "involved_pins": ["PA10", "PA11"],
+      "involved_peripherals": ["gpio", "pwm"],
+      "severity": "medium",
+      "isolation_mechanism": "Remove R618/R619 to disconnect EDBG DGI GPIO0/GPIO1; remove J502 to unpower LIN transceiver.",
+      "description": "PA10 and PA11 are shared among ATA663211 LIN transceiver, EXT2 pins 5-6, Arduino D7/D8, and EDBG DGI GPIO0/GPIO1.",
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-16, 4-21, 4-22, 4-27", "page": "16-17, 20, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    },
+    {
+      "conflict_id": "MC-CONFLICT-SWD-EDBG",
+      "involved_pins": ["PA30", "PA31"],
+      "involved_peripherals": ["gpio", "pwm"],
+      "severity": "high",
+      "isolation_mechanism": "Remove R611/R612 only if disconnecting EDBG SWD permanently.",
+      "description": "PA30 (SWCLK) and PA31 (SWDIO) are dedicated to EDBG debugging.",
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-21 & 4-23", "page": "17, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    }
+  ],
+  "peripherals": {
+    "gpio": {
+      "status": "confirmed_usable",
+      "summary": "Unconflicted GPIOs include PA24 (LED0), PA25 (SW0), PA28 (EXT2 pin 9), PB10/PB11 (EXT1 pins 7-8), and PA04 (J803 pin 3).",
+      "candidate_pins": ["PA24", "PA25", "PA28", "PB10", "PB11", "PA04"],
+      "conflicts_or_restrictions": [
+        "PA10/PA11/PA20/PA21 are shared with EDBG DGI GPIO (isolatable via R618-R621); PA00/PA01 are occupied by 32.768 kHz crystal."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-12, 4-13, 4-27", "page": "10-11, 15, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    },
+    "spi": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "SERCOM1 SPI (PA16/PA18/PA19 + PA17 SS) is exposed on EXT1, EXT2, and Arduino J800/J801, but shared with EDBG DGI SPI and PDEC.",
+      "candidate_pins": ["PA16", "PA17", "PA18", "PA19"],
+      "conflicts_or_restrictions": [
+        "MC-CONFLICT-SPI-SHARED: shared across EXT1, EXT2, Arduino headers, EDBG DGI SPI, and PDEC.",
+        "Note DS70005440A Table 4-7 p. 13 typo lists J800 as SERCOM5; PIC32CM1216MC00048 has only SERCOM0-SERCOM3 (PA16/PA18/PA19 map to SERCOM1/SERCOM3 per DS60001638E p. 20)."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-7, 4-25", "page": "11, 13, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"},
+        {"doc_id": "DS60001638E", "section": "4.4 48-pin Pinout and Multiplexing & Ch. 31 SERCOM SPI", "page": "2, 20, 478", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"}
+      ]
+    },
+    "i2c": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "SERCOM2 I2C (PA12 SDA, PA13 SCL) is exposed on EXT1, EXT2, and Arduino J801, shared with Crypto SOIC-8 footprint and EDBG DGI I2C.",
+      "candidate_pins": ["PA12", "PA13"],
+      "conflicts_or_restrictions": [
+        "MC-CONFLICT-I2C-SHARED: shared across EXT1, EXT2, Arduino D14/D15, Crypto footprint, and EDBG DGI I2C."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005440A", "section": "Tables 4-1, 4-2, 4-6, 4-20, 4-26", "page": "11, 13, 16, 23", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"},
+        {"doc_id": "DS60001638E", "section": "Ch. 32 SERCOM I2C", "page": "503", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"}
+      ]
+    },
+    "i2s": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "Not supported on hardware: PIC32CM1216MC00048 has no I2S peripheral, no I2S registers, and no I2S pin multiplexing (SERCOM supports USART/SPI/I2C/LIN/RS-485 only).",
+      "candidate_pins": [],
+      "conflicts_or_restrictions": [
+        "MCU hardware lacks an I2S peripheral; note that a leftover 'I2S' text label in DS60001638E Figure 6-1 (p. 24) power-domain diagram does not correspond to any implemented peripheral or pinmux."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS60001638E", "section": "Features, 4.4 48-pin Pinout and Multiplexing, Fig. 6-1 Power Domain Overview", "page": "1-2, 19-21, 24", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"}
+      ]
+    },
+    "adc": {
+      "status": "confirmed_usable",
+      "summary": "Dual 12-bit 1 Msps ADCs plus 16-bit SDADC; unshared PA04 (AIN4) on J803 pin 3 and PA08 (AIN8) on EXT2 pin 3 / J803 pin 5, with J701 VREF header.",
+      "candidate_pins": ["PA04", "PA08"],
+      "conflicts_or_restrictions": [
+        "PA08 is wired to both EXT2 pin 3 and Arduino J803 pin 5 (do not attach conflicting shield and EXT2 loads simultaneously).",
+        "PA05 (J803 pin 4) is shared with LIN EN."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS60001638E", "section": "Advanced Analog, Ch. 36 ADC, Ch. 37 SDADC", "page": "1, 727, 767", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"},
+        {"doc_id": "DS70005440A", "section": "Table 4-2 EXT2, Table 4-4 J803, 4.2.4 VREF Header (J701)", "page": "11-12, 14", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"}
+      ]
+    },
+    "pwm": {
+      "status": "confirmed_usable",
+      "summary": "Three TCC modules (TCC0/1/2) plus TC; unconflicted PB10 (TCC0/WO[4]) and PB11 (TCC0/WO[5]) on EXT1 pins 7-8, and PA08 (TCC0/WO[0]) confirmed on EXT2 pin 3 and Arduino J803 pin 5.",
+      "candidate_pins": ["PA08", "PB10", "PB11"],
+      "conflicts_or_restrictions": [
+        "When probing PA08/TCC0/WO[0], disconnect conflicting shields on J803 pin 5 or extensions on EXT2 pin 3 (matches repo profile guidance)."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS60001638E", "section": "4.4 48-pin Pinout and Multiplexing & Ch. 34 TCC", "page": "19, 632", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/PIC32CM-MC00-Family-Data-Sheet-DS60001638.pdf"},
+        {"doc_id": "DS70005440A", "section": "Table 4-1 EXT1, Table 4-2 EXT2, Table 4-4 J803", "page": "11-12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/UserGuides/PIC32CM-MC00-Curiosity-Pro-User-Guide-DS70005440A.pdf"},
+        {"doc_id": "OPC-EV15N46A-PROFILE", "section": "signals.pwm[0]", "page": "lines 31-42", "url": "https://github.com/nekonoe41/OpenPeripheralCore/blob/6b85fc881be6e0ef342c7c45079e2e3eb599ad07/boards/profiles/pic32cm1216mc00048-curiosity-pro-ev15n46a.json"}
+      ]
+    }
+  },
+  "unverified_scope": [
+    {
+      "item": "Physical board electrical measurements (3.3V vs 5.0V rail switching, PA08/TCC0 PWM timing, ADC accuracy, SERCOM signal integrity)",
+      "reason": "No physical EV15N46A hardware or HIL bench measurement performed in G04 (matches HIL_NOT_RUN gate in repo profile).",
+      "status": "unconfirmed"
+    },
+    {
+      "item": "Full Altium/Gerber CAD files inside Board Design Documentation ZIP",
+      "reason": "G04 validated against DS70005440A embedded schematics (Sec. 5.4) and tables; PCB layout parasitic capacitance and trace lengths were not extracted from CAD files.",
+      "status": "unconfirmed"
+    }
+  ]
+}

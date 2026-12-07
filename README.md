@@ -83,6 +83,14 @@ scripts are Bash scripts for Linux or WSL. Native Windows vendor-tool execution
 and hardware access require their own recorded verification; a Linux result
 does not establish them.
 
+## Experimental validation packages
+
+[The contribution lab](contrib/gemini/README.md) adds ten independently replayed
+host, documentation, and RTL research packages: LeRobot/FOC, ODRI, board
+inspection, capture export, migration oracles, Q35 area, Lean and CI evidence,
+and communications comparisons. Known mismatches and remaining checks are
+listed separately. This does not change supported targets or `HIL_NOT_RUN`.
+
 ## Evaluate a migration offline
 
 To produce a sanitized technical report for an existing source directory:

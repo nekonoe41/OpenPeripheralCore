@@ -1,0 +1,11 @@
+{
+  "domain": "hil",
+  "board_id": "EV55P36A",
+  "mounted_device": "PIC18F56Q35",
+  "exact_device_match": true,
+  "instrument": "Oscilloscope-Fixture-4CH",
+  "vdd_measured_v": 3.31,
+  "pwm_frequency_hz": 20000.0,
+  "result": "PASS",
+  "data_provenance": "synthetic_fixture_not_a_measurement"
+}

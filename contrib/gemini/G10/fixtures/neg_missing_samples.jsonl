@@ -1,0 +1,6 @@
+{"schema_version": "g10.comm_trace.v1", "record_type": "run_metadata", "run_id": "neg_missing_samples", "transport_id": "lan9253_ethercat", "data_provenance": "synthetic_fixture", "measurement_span": "host_tx_to_host_rx_12ax", "direction": "round_trip", "axis_count": 12, "update_period_us": 1000, "payload_bytes": 128, "expected_sample_count": 6, "public_spec_ref": "lan9253_ethercat", "notes": "Negative fixture: seq=2 dropped and seq=4 has null bus_us."}
+{"record_type": "sample", "seq": 0, "direction": "round_trip", "host_us": 22.0, "bus_us": 36.0, "mcu_us": 32.0}
+{"record_type": "sample", "seq": 1, "direction": "round_trip", "host_us": 22.1, "bus_us": 36.1, "mcu_us": 32.1}
+{"record_type": "sample", "seq": 3, "direction": "round_trip", "host_us": 22.3, "bus_us": 36.3, "mcu_us": 32.3}
+{"record_type": "sample", "seq": 4, "direction": "round_trip", "host_us": 22.4, "bus_us": null, "mcu_us": 32.4}
+{"record_type": "sample", "seq": 5, "direction": "round_trip", "host_us": 22.5, "bus_us": 36.5, "mcu_us": 32.5}

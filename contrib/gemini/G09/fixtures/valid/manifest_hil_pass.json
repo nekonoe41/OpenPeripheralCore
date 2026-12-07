@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_id": "synthetic-fixture-opc-g09-valid-hil-pass-20261207",
+  "generated_utc": "2026-12-07T11:05:00Z",
+  "repository": "nekonoe41/OpenPeripheralCore",
+  "source_commit": "6b85fc881be6e0ef342c7c45079e2e3eb599ad07",
+  "target_device": "PIC18F56Q35",
+  "hil_boundary_state": "PASS",
+  "domains": {
+    "host": {
+      "domain": "host",
+      "status": "PASS",
+      "claimed_scope": "host_semantics",
+      "runner_kind": "github_hosted_linux",
+      "inputs": [
+        {
+          "path": "inputs/host_suite_spec.txt",
+          "size": 188,
+          "sha256": "3556341db94d6e2b5180b4db3b186a3c06e861c14f2e8885b0206e44dac911b7",
+          "domain": "host",
+          "kind": "input"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "artifacts/host/host-smoke-report.json",
+          "size": 128,
+          "sha256": "1584eb2d7f540eee0616833db0f7e4bc2b03a12bfc9932e95ed0fe332cd86b17",
+          "domain": "host",
+          "kind": "artifact"
+        }
+      ],
+      "evidence_source_domains": ["host"]
+    },
+    "target_build": {
+      "domain": "target_build",
+      "status": "PASS",
+      "claimed_scope": "exact_device_compile_link",
+      "runner_kind": "github_hosted_vendor_toolchain",
+      "inputs": [
+        {
+          "path": "inputs/target_q35_config.json",
+          "size": 136,
+          "sha256": "a51200a689bea6f041d89f2d8e5e6511caebd02c89e448b35e9c4d75551a72c0",
+          "domain": "target_build",
+          "kind": "input"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "artifacts/target_build/q35-build-evidence.json",
+          "size": 287,
+          "sha256": "278872b812d1ee7528a6c19f47ef658ce753847a9d7240e079e633bce02dd98c",
+          "domain": "target_build",
+          "kind": "artifact"
+        }
+      ],
+      "evidence_source_domains": ["target_build"]
+    },
+    "rtl_sim": {
+      "domain": "rtl_sim",
+      "status": "PASS",
+      "claimed_scope": "reference_rtl_simulation",
+      "runner_kind": "github_hosted_iverilog",
+      "inputs": [
+        {
+          "path": "inputs/rtl_spi_boundary.sv",
+          "size": 218,
+          "sha256": "0b8c66d9fb63b08d47a0dcecf65911c3017882678278d5de8151810879fbd235",
+          "domain": "rtl_sim",
+          "kind": "input"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "artifacts/rtl_sim/iverilog-q35-r3-sim.log",
+          "size": 143,
+          "sha256": "9a936a39b8756826c0ea6400957c33593f764e8b528130d6a1a37e8d1eca33c3",
+          "domain": "rtl_sim",
+          "kind": "artifact"
+        }
+      ],
+      "evidence_source_domains": ["rtl_sim"]
+    },
+    "lean_proof": {
+      "domain": "lean_proof",
+      "status": "PASS",
+      "claimed_scope": "formal_lean4_proof",
+      "runner_kind": "lean4_verifier",
+      "inputs": [
+        {
+          "path": "inputs/lean_pwm_gate.lean",
+          "size": 126,
+          "sha256": "4dd3f384069a081a95cea0651b6de2405ff215d6deb1da875dd90fb38b9ec82b",
+          "domain": "lean_proof",
+          "kind": "input"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "artifacts/lean_proof/lean4-pwm-gate-proof.log",
+          "size": 139,
+          "sha256": "6961cd968841e4167a089fb63fe5c197eedfa9bfa0e5af6e53d3fccc8e539161",
+          "domain": "lean_proof",
+          "kind": "artifact"
+        }
+      ],
+      "evidence_source_domains": ["lean_proof"]
+    },
+    "hil": {
+      "domain": "hil",
+      "status": "PASS",
+      "claimed_scope": "physical_hardware_in_the_loop",
+      "runner_kind": "physical_hil_bench",
+      "inputs": [
+        {
+          "path": "inputs/hil_bench_setup.json",
+          "size": 140,
+          "sha256": "5619cd53d7c3fa20956ac7870133a683aca675f90b1144e4afd507acdfc62e8d",
+          "domain": "hil",
+          "kind": "input"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "hil_artifacts/ev55p36a-oscilloscope-capture.json",
+          "size": 294,
+          "sha256": "4ee88c8e6f0321795e3568add92ea7c367aab44f88c12031c2c88a8e971a2c07",
+          "domain": "hil",
+          "kind": "artifact"
+        }
+      ],
+      "evidence_source_domains": ["hil"],
+      "hil_hardware": {
+        "board_id": "EV55P36A",
+        "mounted_device": "PIC18F56Q35",
+        "exact_device_match": true
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openperipheralcore.local/schemas/g10.comparison_report.v1.json",
+  "title": "G10 Communication Comparison Report Schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_by",
+    "comparability_status",
+    "ranking_status",
+    "winner",
+    "ranking",
+    "blocking_reasons",
+    "hardware_benchmark_valid",
+    "common_conditions",
+    "by_direction",
+    "runs"
+  ],
+  "properties": {
+    "schema_version": { "const": "g10.comparison_report.v1" },
+    "generated_by": { "type": "string" },
+    "comparability_status": {
+      "type": "string",
+      "enum": ["COMPARABLE", "COMPARABLE_AGGREGATION_ONLY", "INCOMPARABLE"]
+    },
+    "ranking_status": {
+      "type": "string",
+      "enum": ["RANKED", "COMPARISON_BLOCKED"]
+    },
+    "winner": { "type": ["string", "null"] },
+    "ranking": { "type": "array", "items": { "type": "string" } },
+    "blocking_reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "hardware_benchmark_valid": { "type": "boolean" },
+    "common_conditions": { "type": ["object", "null"] },
+    "by_direction": {
+      "type": "object",
+      "required": ["one_way", "round_trip"],
+      "properties": {
+        "one_way": { "type": "array" },
+        "round_trip": { "type": "array" }
+      }
+    },
+    "runs": { "type": "array" }
+  }
+}
