@@ -4,13 +4,19 @@
 
 static uint64_t div_round_nearest_u64(uint64_t numerator, uint64_t denominator)
 {
-    return numerator / denominator +
-        (numerator % denominator >= denominator / UINT64_C(2) + denominator % UINT64_C(2));
+    const uint64_t quotient = numerator / denominator;
+    const uint64_t remainder = numerator - (quotient * denominator);
+    const uint64_t half = (denominator >> 1u) + (denominator & UINT64_C(1));
+
+    return quotient + (remainder >= half ? UINT64_C(1) : UINT64_C(0));
 }
 
 static uint64_t div_ceil_u64(uint64_t numerator, uint64_t denominator)
 {
-    return numerator / denominator + (numerator % denominator != 0u);
+    const uint64_t quotient = numerator / denominator;
+    const uint64_t remainder = numerator - (quotient * denominator);
+
+    return quotient + (remainder != UINT64_C(0) ? UINT64_C(1) : UINT64_C(0));
 }
 
 static uint64_t abs_diff_u64(uint64_t a, uint64_t b)
@@ -68,12 +74,16 @@ mcu_hal_status_t mcu_hal_pwm_quantize(
         if (requested_denominator == 0u) {
             continue;
         }
-        period = constraints->never_exceed_requested_frequency ?
-            div_ceil_u64(constraints->source_clock_hz, requested_denominator) :
-            div_round_nearest_u64(constraints->source_clock_hz, requested_denominator);
-
-        if (period < constraints->min_period_ticks) {
+        if (requested_denominator >= constraints->source_clock_hz) {
             period = constraints->min_period_ticks;
+        } else {
+            period = constraints->never_exceed_requested_frequency ?
+                div_ceil_u64(constraints->source_clock_hz, requested_denominator) :
+                div_round_nearest_u64(constraints->source_clock_hz, requested_denominator);
+
+            if (period < constraints->min_period_ticks) {
+                period = constraints->min_period_ticks;
+            }
         }
         if (period > constraints->max_period_ticks ||
             period > UINT64_MAX / alignment_factor / prescaler) {

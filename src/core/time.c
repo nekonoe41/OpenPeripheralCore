@@ -44,15 +44,13 @@ mcu_hal_status_t mcu_hal_time_now(mcu_hal_tick_t *now) {
 
 mcu_hal_status_t mcu_hal_deadline_start(mcu_hal_deadline_t *deadline,
                                         mcu_hal_tick_t timeout) {
-    mcu_hal_status_t status;
-
     if (deadline == NULL || !mcu_hal_timeout_is_valid(timeout)) {
         return MCU_HAL_EINVAL;
     }
-    status = mcu_hal_time_now(&deadline->start);
-    if (status != MCU_HAL_OK) {
-        return status;
+    if (s_time_source.now == NULL) {
+        return MCU_HAL_ESTATE;
     }
+    deadline->start = s_time_source.now();
     deadline->timeout = timeout;
     return MCU_HAL_OK;
 }
@@ -60,16 +58,15 @@ mcu_hal_status_t mcu_hal_deadline_start(mcu_hal_deadline_t *deadline,
 mcu_hal_status_t mcu_hal_deadline_expired(const mcu_hal_deadline_t *deadline,
                                           bool *expired) {
     mcu_hal_tick_t now;
-    mcu_hal_status_t status;
 
     if (deadline == NULL || expired == NULL ||
         !mcu_hal_timeout_is_valid(deadline->timeout)) {
         return MCU_HAL_EINVAL;
     }
-    status = mcu_hal_time_now(&now);
-    if (status != MCU_HAL_OK) {
-        return status;
+    if (s_time_source.now == NULL) {
+        return MCU_HAL_ESTATE;
     }
+    now = s_time_source.now();
     *expired = mcu_hal_timeout_expired(now, deadline->start, deadline->timeout);
     return MCU_HAL_OK;
 }

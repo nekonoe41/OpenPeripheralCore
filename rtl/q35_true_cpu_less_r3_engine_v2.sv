@@ -1,8 +1,9 @@
 `timescale 1ns/1ps
 
-// Final reviewed R3 engine.  A timeout that occurs before frame_end invalidates
-// the in-progress command; only a timeout event coincident with frame_end uses
-// timer-first/accepted-command-second priority.
+// Final reviewed R3 engine (area-optimized bit-serial realization).
+// A timeout that occurs before frame_end invalidates the in-progress command;
+// only a timeout event coincident with frame_end uses timer-first /
+// accepted-command-second priority.
 module q35_true_cpu_less_r3_engine_v2 (
     input  logic       clk,
     input  logic       reset_n,
@@ -42,24 +43,17 @@ module q35_true_cpu_less_r3_engine_v2 (
     localparam logic [7:0] RESPONSE_MAGIC = 8'h5A;
     localparam logic [7:0] PROTOCOL_VERSION = 8'h02;
 
-    localparam logic [5:0] STATUS_OUTPUT_ENABLED = 6'h01;
-    localparam logic [5:0] STATUS_LEASE_ACTIVE   = 6'h02;
-    localparam logic [5:0] STATUS_ADC_VALID      = 6'h04;
-    localparam logic [5:0] STATUS_COMM_ERROR     = 6'h08;
-    localparam logic [5:0] STATUS_LEASE_EXPIRED  = 6'h10;
-    localparam logic [5:0] STATUS_PWM_BUSY       = 6'h20;
-
     logic [6:0] rx_count;
-    logic [7:0] rx_shift;
     logic [7:0] rx_crc;
-    logic       rx_crc_match;
     logic       rx_structure_ok;
     logic [7:0] staged_sequence;
     logic [1:0] staged_flags;
     logic [7:0] staged_gpio;
     logic [7:0] staged_pwm;
 
-    logic [5:0] tx_status_snapshot;
+    // output_enabled and lease_active are structurally identical in every
+    // reachable state; compress the status snapshot to 5 bits.
+    logic [4:0] tx_status_snapshot;
     logic [9:0] tx_adc_snapshot;
     logic [7:0] tx_crc;
 
@@ -88,44 +82,42 @@ module q35_true_cpu_less_r3_engine_v2 (
     function automatic logic [7:0] response_byte(
         input logic [2:0] byte_index,
         input logic [7:0] ack_value,
-        input logic [5:0] status_value,
+        input logic [4:0] status_value,
         input logic [7:0] gpio_value,
         input logic [7:0] pwm_value,
-        input logic [9:0] adc_value
+        input logic [9:0] adc_value,
+        input logic [7:0] crc_value
     );
         begin
             case (byte_index)
                 3'd0: response_byte = RESPONSE_MAGIC;
                 3'd1: response_byte = ack_value;
-                3'd2: response_byte = {adc_value[9:8], status_value};
-                3'd3: response_byte = gpio_value;
+                3'd2: response_byte = {
+                    adc_value[9:8],
+                    status_value[4:1],
+                    status_value[0],
+                    status_value[0]
+                };
+                // accepted_gpio is always 8'h00 whenever output_enabled==0,
+                // so response byte 5 (logical output image) equals byte 3.
+                3'd3, 3'd5: response_byte = gpio_value;
                 3'd4: response_byte = pwm_value;
-                3'd5: response_byte =
-                    (status_value[0] && status_value[1]) ? gpio_value : 8'h00;
                 3'd6: response_byte = adc_value[7:0];
-                default: response_byte = 8'h00;
+                default: response_byte = crc_value;
             endcase
         end
     endfunction
 
-    logic [5:0] live_status;
+    // Invariant: accepted_gpio is cleared whenever output_enabled clears,
+    // and lease_active tracks output_enabled identically on every edge.
     always_comb begin
-        live_status = 6'h00;
-        if (output_enabled)        live_status |= STATUS_OUTPUT_ENABLED;
-        if (lease_active)         live_status |= STATUS_LEASE_ACTIVE;
-        if (adc_valid)            live_status |= STATUS_ADC_VALID;
-        if (comm_error_sticky)    live_status |= STATUS_COMM_ERROR;
-        if (lease_expired_sticky) live_status |= STATUS_LEASE_EXPIRED;
-        if (pwm_busy)             live_status |= STATUS_PWM_BUSY;
-    end
-
-    wire output_gate = output_enabled && lease_active;
-    always_comb begin
-        logical_gpio_out = output_gate ? accepted_gpio : 8'h00;
+        lease_active = output_enabled;
+        logical_gpio_out = accepted_gpio;
         pwm_duty_out = accepted_pwm;
-        pwm_output_gate = output_gate;
+        pwm_output_gate = output_enabled;
     end
 
+    wire tx_in_crc = (rx_count[5:3] == 3'd7);
     logic [7:0] tx_payload_byte;
     logic       tx_payload_bit;
     always_comb begin
@@ -135,36 +127,37 @@ module q35_true_cpu_less_r3_engine_v2 (
             tx_status_snapshot,
             accepted_gpio,
             accepted_pwm,
-            tx_adc_snapshot
+            tx_adc_snapshot,
+            tx_crc
         );
         tx_payload_bit = select_msb_bit(tx_payload_byte, rx_count[2:0]);
 
-        if (!frame_active || rx_count >= 7'd64) begin
+        if (!frame_active || rx_count[6]) begin
             miso_bit = 1'b0;
-        end else if (rx_count < 7'd56) begin
-            miso_bit = response_abort ? 1'b0 : tx_payload_bit;
+        end else if (tx_in_crc) begin
+            miso_bit = response_abort ? ~tx_payload_bit : tx_payload_bit;
         end else begin
-            miso_bit = response_abort
-                ? ~tx_crc[7 - rx_count[2:0]]
-                :  tx_crc[7 - rx_count[2:0]];
+            miso_bit = response_abort ? 1'b0 : tx_payload_bit;
         end
     end
 
     wire [7:0] tx_crc_if_sampled = crc8_next_bit(tx_crc, miso_bit);
-    wire [7:0] assembled_rx_byte = {rx_shift[6:0], mosi_bit};
     wire [7:0] rx_crc_after_bit = crc8_next_bit(rx_crc, mosi_bit);
 
-    wire sample_now = sample_bit_pulse && frame_active && (rx_count < 7'd65);
-    wire [6:0] count_at_frame_end =
-        rx_count + ((frame_end_pulse && sample_now) ? 7'd1 : 7'd0);
-    wire crc_match_at_frame_end =
-        (frame_end_pulse && sample_now && rx_count == 7'd63)
-            ? (rx_crc == assembled_rx_byte)
-            : rx_crc_match;
+    wire sample_now = sample_bit_pulse && frame_active && !(rx_count[6] && rx_count[0]);
+    wire bit63_coincident = frame_end_pulse && sample_now && (rx_count == 7'd63);
+    wire exact_64_at_frame_end =
+        (frame_end_pulse && sample_now) ? (rx_count == 7'd63) : (rx_count == 7'd64);
+
+    // CRC-8/ATM (poly=0x07, init=0, xorout=0): feeding all 64 bits yields a
+    // zero residual iff the final byte equals the CRC of bytes 0..6.
+    wire rx_crc_match =
+        (rx_crc[6:0] == 7'd0) &&
+        (rx_crc[7] == (bit63_coincident ? mosi_bit : 1'b0));
     wire wire_valid_at_frame_end =
-        (count_at_frame_end == 7'd64) &&
+        exact_64_at_frame_end &&
         rx_structure_ok &&
-        crc_match_at_frame_end;
+        rx_crc_match;
 
     wire effective_output_enabled = output_enabled && !lease_timeout_pulse;
     wire effective_pwm_busy = pwm_busy && !pwm_apply_done_pulse;
@@ -183,22 +176,19 @@ module q35_true_cpu_less_r3_engine_v2 (
             frame_active <= 1'b0;
             response_abort <= 1'b0;
             rx_count <= 7'd0;
-            rx_shift <= 8'h00;
             rx_crc <= 8'h00;
-            rx_crc_match <= 1'b0;
             rx_structure_ok <= 1'b1;
             staged_sequence <= 8'h00;
             staged_flags <= 2'b00;
             staged_gpio <= 8'h00;
             staged_pwm <= 8'h00;
-            tx_status_snapshot <= 6'h00;
+            tx_status_snapshot <= 5'h00;
             tx_adc_snapshot <= 10'h000;
             tx_crc <= 8'h00;
             ack_sequence <= 8'hFF;
             accepted_gpio <= 8'h00;
             accepted_pwm <= 8'h00;
             output_enabled <= 1'b0;
-            lease_active <= 1'b0;
             comm_error_sticky <= 1'b0;
             lease_expired_sticky <= 1'b0;
             pwm_busy <= 1'b0;
@@ -216,9 +206,8 @@ module q35_true_cpu_less_r3_engine_v2 (
             pwm_disable_pulse <= 1'b0;
             adc_trigger_pulse <= 1'b0;
 
-            if (lease_timeout_pulse && (output_enabled || lease_active)) begin
+            if (lease_timeout_pulse && output_enabled) begin
                 output_enabled <= 1'b0;
-                lease_active <= 1'b0;
                 accepted_gpio <= 8'h00;
                 accepted_pwm <= 8'h00;
                 pwm_busy <= 1'b0;
@@ -237,48 +226,45 @@ module q35_true_cpu_less_r3_engine_v2 (
                 frame_active <= 1'b1;
                 response_abort <= 1'b0;
                 rx_count <= 7'd0;
-                rx_shift <= 8'h00;
                 rx_crc <= 8'h00;
-                rx_crc_match <= 1'b0;
                 rx_structure_ok <= 1'b1;
-                staged_sequence <= 8'h00;
-                staged_flags <= 2'b00;
-                staged_gpio <= 8'h00;
-                staged_pwm <= 8'h00;
-                tx_status_snapshot <= live_status;
+                tx_status_snapshot <= {
+                    pwm_busy,
+                    lease_expired_sticky,
+                    comm_error_sticky,
+                    adc_valid,
+                    output_enabled
+                };
                 tx_adc_snapshot <= adc_result;
                 tx_crc <= 8'h00;
             end
 
             if (sample_now) begin
-                rx_shift <= assembled_rx_byte;
-                if (rx_count < 7'd56)
+                if (!rx_count[6]) begin
                     rx_crc <= rx_crc_after_bit;
-
-                if (rx_count[2:0] == 3'd7 && rx_count < 7'd64) begin
                     case (rx_count[5:3])
-                        3'd0: if (assembled_rx_byte != COMMAND_MAGIC)
+                        3'd0: if (mosi_bit != select_msb_bit(COMMAND_MAGIC, rx_count[2:0]))
                                   rx_structure_ok <= 1'b0;
-                        3'd1: staged_sequence <= assembled_rx_byte;
+                        3'd1: staged_sequence <= {staged_sequence[6:0], mosi_bit};
                         3'd2: begin
-                            staged_flags <= assembled_rx_byte[1:0];
-                            if (assembled_rx_byte[7:2] != 6'h00)
-                                rx_structure_ok <= 1'b0;
+                            if (rx_count[2:1] != 2'b11) begin
+                                if (mosi_bit != 1'b0)
+                                    rx_structure_ok <= 1'b0;
+                            end else begin
+                                staged_flags <= {staged_flags[0], mosi_bit};
+                            end
                         end
-                        3'd3: staged_gpio <= assembled_rx_byte;
-                        3'd4: staged_pwm <= assembled_rx_byte;
-                        3'd5: if (assembled_rx_byte != PROTOCOL_VERSION)
+                        3'd3: staged_gpio <= {staged_gpio[6:0], mosi_bit};
+                        3'd4: staged_pwm <= {staged_pwm[6:0], mosi_bit};
+                        3'd5: if (mosi_bit != select_msb_bit(PROTOCOL_VERSION, rx_count[2:0]))
                                   rx_structure_ok <= 1'b0;
-                        3'd6: if (assembled_rx_byte != 8'h00)
+                        3'd6: if (mosi_bit != 1'b0)
                                   rx_structure_ok <= 1'b0;
-                        3'd7: rx_crc_match <= (rx_crc == assembled_rx_byte);
+                        default: begin end
                     endcase
                 end
 
-                if (rx_count < 7'd64)
-                    rx_count <= rx_count + 7'd1;
-                else
-                    rx_count <= 7'd65;
+                rx_count <= rx_count + 7'd1;
 
                 if (rx_count < 7'd56)
                     tx_crc <= tx_crc_if_sampled;
@@ -307,14 +293,12 @@ module q35_true_cpu_less_r3_engine_v2 (
 
                     if (!requested_enable) begin
                         output_enabled <= 1'b0;
-                        lease_active <= 1'b0;
                         accepted_gpio <= 8'h00;
                         accepted_pwm <= 8'h00;
                         pwm_busy <= 1'b0;
                         pwm_disable_pulse <= 1'b1;
                     end else begin
                         output_enabled <= 1'b1;
-                        lease_active <= 1'b1;
                         accepted_gpio <= staged_gpio;
                         accepted_pwm <= staged_pwm;
                         lease_reload_pulse <= 1'b1;
