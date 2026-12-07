@@ -544,6 +544,12 @@ void HAL_GPIO_Init(GPIO_TypeDef *port, GPIO_InitTypeDef *init)
                 s_last_status = MCU_HAL_EBUSY;
                 return;
             }
+            if (init->Pull != GPIO_NOPULL) {
+                /* An accepted AF request does not change board pin electrical state. */
+                s_last_status = init->Pull == GPIO_PULLUP || init->Pull == GPIO_PULLDOWN ?
+                    MCU_HAL_ENOTSUP : MCU_HAL_EINVAL;
+                return;
+            }
         } else if (!gpio_mode_to_config(init, &config)) {
             s_last_status = init->Pull == GPIO_PULLDOWN ? MCU_HAL_ENOTSUP : MCU_HAL_EINVAL;
             return;
@@ -721,7 +727,7 @@ static HAL_StatusTypeDef spi_open(
     }
 
     divisor = handle->Init.BaudRatePrescaler;
-    if (divisor == 0u) {
+    if (divisor == 0u || source_clock_hz < divisor) {
         return map_status(MCU_HAL_EINVAL);
     }
 
@@ -760,8 +766,10 @@ HAL_StatusTypeDef HAL_SPI_Init(SPI_HandleTypeDef *handle)
     }
     mcu_hal_tick_t timeout_ticks;
 
-    if (handle == NULL || handle->Instance == NULL ||
-        handle->Init.Mode != SPI_MODE_MASTER ||
+    if (handle == NULL || handle->Instance == NULL) {
+        return map_status(MCU_HAL_EINVAL);
+    }
+    if (handle->Init.Mode != SPI_MODE_MASTER ||
         handle->Init.Direction != SPI_DIRECTION_2LINES ||
         handle->Init.DataSize != SPI_DATASIZE_8BIT ||
         handle->Init.NSS != SPI_NSS_SOFT ||
@@ -844,6 +852,10 @@ static HAL_StatusTypeDef spi_transfer(
     s_last_status = mcu_hal_spi_transfer(
         handle->Instance->index,
         &transfer);
+    if (s_last_status == MCU_HAL_ETIMEOUT || s_last_status == MCU_HAL_EIO) {
+        /* Native SPI fault-close contract: require explicit reinitialization. */
+        handle->CompatOpen = false;
+    }
     handle->State = s_last_status == MCU_HAL_OK ?
         HAL_SPI_STATE_READY : HAL_SPI_STATE_ERROR;
     handle->ErrorCode = s_last_status == MCU_HAL_OK ?
@@ -878,6 +890,12 @@ HAL_StatusTypeDef HAL_SPI_TransmitReceive(
     uint16_t size,
     uint32_t timeout)
 {
+    if (handle != NULL && handle->State == HAL_SPI_STATE_BUSY) {
+        return map_status(MCU_HAL_EBUSY);
+    }
+    if (tx == NULL || rx == NULL) {
+        return map_status(MCU_HAL_EINVAL);
+    }
     return spi_transfer(handle, tx, rx, size, timeout);
 }
 
@@ -896,7 +914,8 @@ static HAL_StatusTypeDef spi_submit_it(
     const uint8_t *tx, uint8_t *rx, uint16_t size)
 {
     if (handle == NULL || !handle->CompatOpen || size == 0u ||
-        (tx == NULL && rx == NULL)) {
+        (tx == NULL && rx == NULL) ||
+        (kind == STM32_PENDING_SPI_TXRX && (tx == NULL || rx == NULL))) {
         return map_status(MCU_HAL_EINVAL);
     }
     if (s_pending_spi.kind != STM32_PENDING_NONE ||
@@ -977,8 +996,10 @@ HAL_StatusTypeDef HAL_I2C_Init(I2C_HandleTypeDef *handle)
 
     const mcu_hal_stm32_i2c_binding_t *binding;
 
-    if (handle == NULL || handle->Instance == NULL ||
-        handle->Init.AddressingMode != I2C_ADDRESSINGMODE_7BIT ||
+    if (handle == NULL || handle->Instance == NULL) {
+        return map_status(MCU_HAL_EINVAL);
+    }
+    if (handle->Init.AddressingMode != I2C_ADDRESSINGMODE_7BIT ||
         handle->Init.DualAddressMode != I2C_DUALADDRESS_DISABLE ||
         handle->Init.GeneralCallMode != I2C_GENERALCALL_DISABLE ||
         handle->Init.NoStretchMode != I2C_NOSTRETCH_DISABLE) {
@@ -1038,7 +1059,8 @@ static HAL_StatusTypeDef i2c_transfer(
     }
 
     if (handle == NULL || handle->Instance == NULL ||
-        !handle->CompatOpen || shifted_address > UINT16_C(0xFE) ||
+        !handle->CompatOpen || shifted_address < UINT16_C(0x10) ||
+        shifted_address > UINT16_C(0xEE) ||
         (shifted_address & UINT16_C(1)) != 0u ||
         (write_length == 0u && read_length == 0u)) {
         return map_status(MCU_HAL_EINVAL);

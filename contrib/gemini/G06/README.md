@@ -23,7 +23,7 @@ Independent specification oracle for OpenPeripheralCore compatibility layers (`c
 | `test_stm32_oracle.c` | STM32 HAL SPI/I2C/GPIO fail-closed and error-precedence verification suite |
 | `test_cmsis_oracle.c` | CMSIS-Driver SPI/I2C/GPIO fail-closed and error-precedence verification suite |
 | `test_mock_vs_impl.c` | Differential test linking `tests/compat/mock_native.c` to isolate mock-derived limits/masking from compat-layer implementation |
-| `test_minimal_failing_vectors.c` | Reproducible minimal failing vectors (`FV-STM32-01..07`, `FV-CMSIS-01..05`) where current `compat/` diverges from public contracts |
+| `test_minimal_failing_vectors.c` | Reproducible minimal failing vectors (`FV-STM32-01..07`, `FV-CMSIS-01..05`) originally demonstrating 12 discrepancies on the pinned baseline; now regression checks for the compatibility fix |
 | `Makefile` | Builds binaries under `build/g06-oracle/` (gitignored) with `-std=c11 -Wall -Wextra -Werror -pedantic` |
 
 ## Reproduction
@@ -35,4 +35,4 @@ make -C contrib/gemini/G06 run-failing-vectors
 ```
 
 `run-passing` exits `0` when all verified fail-closed, precedence, and mock-vs-impl checks pass.
-`run-failing-vectors` exits `1` on base SHA `6b85fc881be6e0ef342c7c45079e2e3eb599ad07`, reproducing the 12 minimal contract-vs-implementation discrepancies without altering `compat/`.
+The vector executable exits `1` on the pinned baseline, reproducing 12 discrepancies; on the fixed revision all 12 must pass. Run the suites together with `make -C contrib/gemini/G06 run`. The mock-vs-implementation checks directly exercise the intentionally permissive native fixture as well as the fixed adapter: a mock accepting an invalid operation is not evidence that a compatibility entry point accepts it.

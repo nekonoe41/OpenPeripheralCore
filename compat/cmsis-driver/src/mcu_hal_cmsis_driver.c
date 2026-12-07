@@ -220,7 +220,8 @@ static int32_t spi_power_control(ARM_POWER_STATE state)
     }
 }
 
-static mcu_hal_status_t spi_open_native(void)
+static mcu_hal_status_t spi_open_native(
+    const mcu_hal_spi_config_t *config, bool software_ss)
 {
     mcu_hal_status_t status;
 
@@ -228,13 +229,20 @@ static mcu_hal_status_t spi_open_native(void)
         return MCU_HAL_ESTATE;
     }
 
+    if (s_spi.busy || s_spi.ss_asserted) {
+        return MCU_HAL_EBUSY;
+    }
     if (s_spi.opened) {
         mcu_hal_spi_close(s_spi.binding.bus);
         s_spi.opened = false;
     }
+    s_spi.configured = false;
+    s_spi.software_ss = false;
 
-    status = mcu_hal_spi_open(s_spi.binding.bus, &s_spi.config);
+    status = mcu_hal_spi_open(s_spi.binding.bus, config);
     if (status == MCU_HAL_OK) {
+        s_spi.config = *config;
+        s_spi.software_ss = software_ss;
         s_spi.opened = true;
         s_spi.configured = true;
     }
@@ -250,6 +258,8 @@ static int32_t spi_configure(uint32_t control, uint32_t speed_hz)
     const uint32_t order = control & ARM_SPI_BIT_ORDER_Msk;
     const uint32_t ss_mode = control & ARM_SPI_SS_MASTER_MODE_Msk;
     mcu_hal_status_t status;
+    mcu_hal_spi_config_t config = {0};
+    bool software_ss;
 
     if (mode != ARM_SPI_MODE_MASTER) {
         return record_driver_error(ARM_SPI_ERROR_MODE, MCU_HAL_ENOTSUP);
@@ -263,16 +273,16 @@ static int32_t spi_configure(uint32_t control, uint32_t speed_hz)
 
     switch (format) {
         case ARM_SPI_CPOL0_CPHA0:
-            s_spi.config.mode = MCU_HAL_SPI_MODE0;
+            config.mode = MCU_HAL_SPI_MODE0;
             break;
         case ARM_SPI_CPOL0_CPHA1:
-            s_spi.config.mode = MCU_HAL_SPI_MODE1;
+            config.mode = MCU_HAL_SPI_MODE1;
             break;
         case ARM_SPI_CPOL1_CPHA0:
-            s_spi.config.mode = MCU_HAL_SPI_MODE2;
+            config.mode = MCU_HAL_SPI_MODE2;
             break;
         case ARM_SPI_CPOL1_CPHA1:
-            s_spi.config.mode = MCU_HAL_SPI_MODE3;
+            config.mode = MCU_HAL_SPI_MODE3;
             break;
         default:
             return record_driver_error(
@@ -280,12 +290,12 @@ static int32_t spi_configure(uint32_t control, uint32_t speed_hz)
                 MCU_HAL_ENOTSUP);
     }
 
-    s_spi.config.bit_order = order == ARM_SPI_LSB_MSB ?
+    config.bit_order = order == ARM_SPI_LSB_MSB ?
         MCU_HAL_SPI_LSB_FIRST : MCU_HAL_SPI_MSB_FIRST;
 
     switch (ss_mode) {
         case ARM_SPI_SS_MASTER_UNUSED:
-            s_spi.software_ss = false;
+            software_ss = false;
             break;
         case ARM_SPI_SS_MASTER_SW:
             if (s_spi.binding.set_ss == NULL) {
@@ -293,7 +303,7 @@ static int32_t spi_configure(uint32_t control, uint32_t speed_hz)
                     ARM_SPI_ERROR_SS_MODE,
                     MCU_HAL_ENOTSUP);
             }
-            s_spi.software_ss = true;
+            software_ss = true;
             break;
         default:
             return record_driver_error(
@@ -301,14 +311,14 @@ static int32_t spi_configure(uint32_t control, uint32_t speed_hz)
                 MCU_HAL_ENOTSUP);
     }
 
-    s_spi.config.frequency_hz = speed_hz;
-    s_spi.config.cs_owner = MCU_HAL_SPI_CS_EXTERNAL;
-    s_spi.config.chip_select = 0u;
-    s_spi.config.timeout_ticks = s_spi.binding.timeout_ticks;
+    config.frequency_hz = speed_hz;
+    config.cs_owner = MCU_HAL_SPI_CS_EXTERNAL;
+    config.chip_select = 0u;
+    config.timeout_ticks = s_spi.binding.timeout_ticks;
 
-    status = spi_open_native();
+    status = spi_open_native(&config, software_ss);
     if (status == MCU_HAL_ENOTSUP &&
-        s_spi.config.bit_order == MCU_HAL_SPI_LSB_FIRST) {
+        config.bit_order == MCU_HAL_SPI_LSB_FIRST) {
         return record_driver_error(ARM_SPI_ERROR_BIT_ORDER, status);
     }
     return map_status(status);
@@ -347,6 +357,10 @@ static int32_t spi_run(const void *tx, void *rx, uint32_t count)
     } else if (status == MCU_HAL_EIO) {
         s_spi.status.data_lost = 1u;
         event = ARM_SPI_EVENT_DATA_LOST;
+    }
+    if (status == MCU_HAL_EIO || status == MCU_HAL_ETIMEOUT) {
+        s_spi.opened = false;
+        s_spi.configured = false;
     }
 
     s_spi.status.busy = 0u;
@@ -407,12 +421,14 @@ static int32_t spi_control(uint32_t control, uint32_t arg)
     }
 
     switch (operation) {
-        case ARM_SPI_SET_BUS_SPEED:
+        case ARM_SPI_SET_BUS_SPEED: {
+            mcu_hal_spi_config_t config = s_spi.config;
             if (!s_spi.configured || arg == 0u) {
                 return map_status(MCU_HAL_EINVAL);
             }
-            s_spi.config.frequency_hz = arg;
-            return map_status(spi_open_native());
+            config.frequency_hz = arg;
+            return map_status(spi_open_native(&config, s_spi.software_ss));
+        }
 
         case ARM_SPI_GET_BUS_SPEED:
             if (!s_spi.configured ||
@@ -513,6 +529,7 @@ static int32_t i2c_uninitialize(void)
     s_i2c.opened = false;
     s_i2c.busy = false;
     s_i2c.pending_valid = false;
+    s_i2c.pending_length = 0u;
     s_i2c.callback = NULL;
     return map_status(MCU_HAL_OK);
 }
@@ -551,6 +568,7 @@ static int32_t i2c_power_control(ARM_POWER_STATE state)
             s_i2c.opened = false;
             s_i2c.powered = false;
             s_i2c.pending_valid = false;
+            s_i2c.pending_length = 0u;
             return map_status(MCU_HAL_OK);
 
         case ARM_POWER_FULL:
@@ -572,12 +590,22 @@ static int32_t i2c_power_control(ARM_POWER_STATE state)
     }
 }
 
-static bool i2c_address_valid(uint32_t address)
+static mcu_hal_status_t i2c_master_request_status(
+    uint32_t address, const void *data, uint32_t count)
 {
-    return (address &
-            (ARM_I2C_ADDRESS_10BIT | ARM_I2C_ADDRESS_GC)) == 0u &&
-           address >= UINT32_C(0x08) &&
-           address <= UINT32_C(0x77);
+    if (data == NULL || count == 0u) {
+        return MCU_HAL_EINVAL;
+    }
+    if ((address & (ARM_I2C_ADDRESS_10BIT | ARM_I2C_ADDRESS_GC)) != 0u) {
+        return MCU_HAL_ENOTSUP;
+    }
+    if (address < UINT32_C(0x08) || address > UINT32_C(0x77)) {
+        return MCU_HAL_EINVAL;
+    }
+    if (!s_i2c.opened) {
+        return MCU_HAL_ESTATE;
+    }
+    return s_i2c.busy ? MCU_HAL_EBUSY : MCU_HAL_OK;
 }
 
 static uint32_t i2c_event_for_status(mcu_hal_status_t status)
@@ -658,8 +686,9 @@ static int32_t i2c_master_transmit(
     uint32_t count,
     bool transfer_pending)
 {
-    if (!i2c_address_valid(address) || data == NULL || count == 0u) {
-        return map_status(MCU_HAL_EINVAL);
+    const mcu_hal_status_t status = i2c_master_request_status(address, data, count);
+    if (status != MCU_HAL_OK) {
+        return map_status(status);
     }
 
     if (transfer_pending) {
@@ -711,8 +740,9 @@ static int32_t i2c_master_receive(
     uint32_t write_length = 0u;
     const uint8_t *write_data = NULL;
 
-    if (!i2c_address_valid(address) || data == NULL || count == 0u) {
-        return map_status(MCU_HAL_EINVAL);
+    const mcu_hal_status_t status = i2c_master_request_status(address, data, count);
+    if (status != MCU_HAL_OK) {
+        return map_status(status);
     }
     if (transfer_pending) {
         return record_driver_error(
@@ -873,8 +903,15 @@ static int32_t gpio_set_direction(
     ARM_GPIO_Pin_t pin,
     ARM_GPIO_DIRECTION direction)
 {
-    cmsis_gpio_slot_t *slot = gpio_find(pin, true);
-    if (slot == NULL || direction > ARM_GPIO_OUTPUT) {
+    cmsis_gpio_slot_t *slot;
+    if (pin > UINT16_MAX) {
+        return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
+    }
+    if (direction != ARM_GPIO_INPUT && direction != ARM_GPIO_OUTPUT) {
+        return map_status(MCU_HAL_EINVAL);
+    }
+    slot = gpio_find(pin, true);
+    if (slot == NULL) {
         return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
     }
     slot->config.direction = direction == ARM_GPIO_OUTPUT ?
@@ -886,8 +923,15 @@ static int32_t gpio_set_output_mode(
     ARM_GPIO_Pin_t pin,
     ARM_GPIO_OUTPUT_MODE mode)
 {
-    cmsis_gpio_slot_t *slot = gpio_find(pin, true);
-    if (slot == NULL || mode > ARM_GPIO_OPEN_DRAIN) {
+    cmsis_gpio_slot_t *slot;
+    if (pin > UINT16_MAX) {
+        return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
+    }
+    if (mode != ARM_GPIO_PUSH_PULL && mode != ARM_GPIO_OPEN_DRAIN) {
+        return map_status(MCU_HAL_EINVAL);
+    }
+    slot = gpio_find(pin, true);
+    if (slot == NULL) {
         return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
     }
     slot->config.drive = mode == ARM_GPIO_OPEN_DRAIN ?
@@ -899,8 +943,8 @@ static int32_t gpio_set_pull(
     ARM_GPIO_Pin_t pin,
     ARM_GPIO_PULL_RESISTOR resistor)
 {
-    cmsis_gpio_slot_t *slot = gpio_find(pin, true);
-    if (slot == NULL) {
+    cmsis_gpio_slot_t *slot;
+    if (pin > UINT16_MAX) {
         return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
     }
     if (resistor == ARM_GPIO_PULL_DOWN) {
@@ -911,6 +955,10 @@ static int32_t gpio_set_pull(
     if (resistor != ARM_GPIO_PULL_NONE &&
         resistor != ARM_GPIO_PULL_UP) {
         return map_status(MCU_HAL_EINVAL);
+    }
+    slot = gpio_find(pin, true);
+    if (slot == NULL) {
+        return record_driver_error(ARM_GPIO_ERROR_PIN, MCU_HAL_EINVAL);
     }
     slot->config.pull_up = resistor == ARM_GPIO_PULL_UP;
     return gpio_apply(slot);

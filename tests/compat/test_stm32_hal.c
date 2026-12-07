@@ -109,6 +109,14 @@ static void test_spi(void)
     assert(HAL_SPI_TransmitReceive(&handle, tx, rx, 2u, 0u) == HAL_ERROR);
     assert(rx[0] == UINT8_C(0xA5));
     assert(HAL_SPI_GetState(&handle) == HAL_SPI_STATE_READY);
+    {
+        unsigned calls = mock_native.spi_transfer_calls;
+        assert(HAL_SPI_TransmitReceive(&handle, tx, NULL, 2u, 5u) == HAL_ERROR);
+        assert(mcu_hal_stm32_last_status() == MCU_HAL_EINVAL);
+        assert(HAL_SPI_TransmitReceive_IT(&handle, NULL, rx, 2u) == HAL_ERROR);
+        assert(mcu_hal_stm32_last_status() == MCU_HAL_EINVAL);
+        assert(mock_native.spi_transfer_calls == calls);
+    }
 }
 
 static void test_i2c(void)
@@ -146,6 +154,17 @@ static void test_i2c(void)
     assert(mock_native.i2c_read_length == 2u);
     assert(data[0] == UINT8_C(0x5A));
 
+    {
+        unsigned calls = mock_native.i2c_transfer_calls;
+        assert(HAL_I2C_Master_Transmit(&handle, 0x0Eu, data, 1u, 10u) == HAL_ERROR);
+        assert(HAL_I2C_Master_Transmit(&handle, 0xF0u, data, 1u, 10u) == HAL_ERROR);
+        assert(HAL_I2C_Master_Transmit(&handle, 0x11u, data, 1u, 10u) == HAL_ERROR);
+        assert(mock_native.i2c_transfer_calls == calls);
+        assert(HAL_I2C_Master_Transmit(&handle, 0x10u, data, 1u, 10u) == HAL_OK);
+        assert(mock_native.i2c_address == 0x08u);
+        assert(HAL_I2C_Master_Transmit(&handle, 0xEEu, data, 1u, 10u) == HAL_OK);
+        assert(mock_native.i2c_address == 0x77u);
+    }
     assert(HAL_I2C_DeInit(&handle) == HAL_OK);
     handle.Init.ClockSpeed = 0u;
     handle.Init.Timing = UINT32_C(0x00F07BFF);

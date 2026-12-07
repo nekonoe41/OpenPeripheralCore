@@ -1,5 +1,7 @@
 # dsPIC33AK512MPS506 FOC + LAN9253 EtherCAT (MCU_HAL) & Lean 4 Binary Verification
 
+> The inverse-Clarke source fix changes newly linked firmware. The Lean 4 claims below apply to the previously pinned ELF/extracted bytes only; the corrected source and new linked image were not covered by those existing proofs.
+
 Derived from the `dsPIC33AK512MPS506` EV17P63A touch profile (`targets/dspic33ak512mps506`).
 Physical hardware-in-the-loop (HIL), inverter power stage, and EtherCAT bus timing remain `NOT_RUN`.
 

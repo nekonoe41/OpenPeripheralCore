@@ -73,6 +73,39 @@ mcu_hal_status_t mcu_hal_spi_transfer(uint8_t bus, const mcu_hal_spi_transfer_t 
     return MCU_HAL_OK;
 }
 
+static void test_inverse_clarke_beta_gain(void)
+{
+    const struct {
+        uint16_t angle;
+        int16_t id_ref;
+        int16_t iq_ref;
+        int32_t expected_v_minus_w;
+    } vectors[] = {
+        {0u, 16000, 0, 0},
+        {0u, 0, 16000, 1590},
+        {0u, 0, -16000, -1590},
+        {16384u, 16000, 0, 1590},
+        {49152u, 16000, 0, -1590},
+    };
+    for (size_t k = 0u; k < sizeof(vectors) / sizeof(vectors[0]); ++k) {
+        mcu_hal_foc_t foc;
+        const mcu_hal_foc_input_t in = {
+            .vbus_raw = 2000u,
+            .id_ref_q15 = vectors[k].id_ref,
+            .iq_ref_q15 = vectors[k].iq_ref,
+            .angle_step_u16 = vectors[k].angle,
+            .enable_outputs = true,
+        };
+        assert(mcu_hal_foc_init(&foc, 4000u, 80u, 32768, 0) == MCU_HAL_OK);
+        assert(mcu_hal_foc_step(&foc, &in) == MCU_HAL_OK);
+        assert(foc.outputs_enabled);
+        /* 1880 * sqrt(3) * beta / 32768, with Q15/LUT roundoff. */
+        const int32_t span = (int32_t)foc.duty_v - (int32_t)foc.duty_w;
+        assert(span >= vectors[k].expected_v_minus_w - 2 &&
+               span <= vectors[k].expected_v_minus_w + 2);
+    }
+}
+
 int main(void)
 {
     const mcu_hal_time_source_t ts = { mock_now, 2u };
@@ -81,6 +114,7 @@ int main(void)
     mcu_hal_foc_input_t in;
     unsigned k;
 
+    test_inverse_clarke_beta_gain();
     assert(mcu_hal_time_bind(&ts) == MCU_HAL_OK);
     assert(mcu_hal_foc_init(&foc, MCU_HAL_FOC_PWM_PERIOD_TICKS,
                             MCU_HAL_FOC_DEADTIME_MIN_TICKS, 8192, 512) == MCU_HAL_OK);

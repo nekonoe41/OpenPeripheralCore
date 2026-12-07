@@ -139,7 +139,22 @@ static void test_i2c(void)
                ARM_I2C_ADDRESS_10BIT | UINT32_C(0x50),
                data,
                1u,
-               false) == ARM_DRIVER_ERROR_PARAMETER);
+               false) == ARM_DRIVER_ERROR_UNSUPPORTED);
+    assert(mcu_hal_cmsis_last_status() == MCU_HAL_ENOTSUP);
+    assert(Driver_I2C0.MasterTransmit(ARM_I2C_ADDRESS_GC, &reg, 1u, true) ==
+           ARM_DRIVER_ERROR_UNSUPPORTED);
+    assert(Driver_I2C0.MasterTransmit(0u, &reg, 1u, true) ==
+           ARM_DRIVER_ERROR_PARAMETER);
+    assert(mock_native.i2c_transfer_calls == 1u);
+    assert(Driver_I2C0.MasterTransmit(UINT32_C(0x50), &reg, 1u, true) ==
+           ARM_DRIVER_OK);
+    assert(Driver_I2C0.PowerControl(ARM_POWER_OFF) == ARM_DRIVER_OK);
+    assert(Driver_I2C0.MasterTransmit(UINT32_C(0x50), &reg, 1u, true) ==
+           ARM_DRIVER_ERROR);
+    assert(Driver_I2C0.PowerControl(ARM_POWER_FULL) == ARM_DRIVER_OK);
+    assert(Driver_I2C0.MasterReceive(UINT32_C(0x50), data, 1u, false) ==
+           ARM_DRIVER_OK);
+    assert(mock_native.i2c_write_length == 0u);
     assert(Driver_I2C0.Control(ARM_I2C_BUS_CLEAR, 0u) ==
            ARM_DRIVER_ERROR_UNSUPPORTED);
 }

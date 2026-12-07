@@ -104,7 +104,7 @@ mcu_hal_status_t mcu_hal_foc_step(mcu_hal_foc_t *foc, const mcu_hal_foc_input_t 
 {
     int32_t i_alpha, i_beta, s, c, id, iq;
     int32_t vd, vq, v_alpha, v_beta;
-    int32_t va, vb, vc, vmin, vmax, voff;
+    int32_t va, vb, vc, vmin, vmax, voff, sqrt3_beta;
     int32_t half_per, scale;
     uint32_t du, dv, dw;
 
@@ -153,8 +153,10 @@ mcu_hal_status_t mcu_hal_foc_step(mcu_hal_foc_t *foc, const mcu_hal_foc_input_t 
     v_beta  = (vd * s + vq * c) >> 15;
 
     va = v_alpha;
-    vb = (-v_alpha + ((v_beta * 28378) >> 15)) >> 1;
-    vc = (-v_alpha - ((v_beta * 28378) >> 15)) >> 1;
+    /* 28378 is sqrt(3) in Q14. The final shift supplies the phase's /2. */
+    sqrt3_beta = (v_beta * 28378) >> 14;
+    vb = (-v_alpha + sqrt3_beta) >> 1;
+    vc = (-v_alpha - sqrt3_beta) >> 1;
 
     vmin = va; if (vb < vmin) vmin = vb; if (vc < vmin) vmin = vc;
     vmax = va; if (vb > vmax) vmax = vb; if (vc > vmax) vmax = vc;
