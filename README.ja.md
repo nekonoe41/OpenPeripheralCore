@@ -4,22 +4,24 @@
 
 [![Host checks](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml) [![Exact vendor compilers](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
 
-**v0.1.0 Development Preview** · [English（正本）](README.md) · [ドキュメント一覧](docs/README.md) · [対応・検証状況](SUPPORT_MATRIX.md)
+**v0.1.0 Development Preview** · [English（正本）](README.md) · [ドキュメント一覧](docs/README.md) · [対応・検証状況](SUPPORT_MATRIX.md) · [dsPIC33AK FOC + LAN9253 + Lean 4](docs/AK512_FOC_LAN9253_LEAN4.md)
 
 OpenPeripheralCore は、C の共通ペリフェラル契約、Microchip MCU の exact-device
 バックエンド、STM32 HAL／CMSIS-Driver のソース移行アダプター、オフラインの技術的な
-移行評価をまとめたプロジェクトです。通常の Port Extender と、Q35 のランタイム
-CPU-less 動作を研究するモデル・参照 RTL も含みます。
+移行評価をまとめたプロジェクトです。通常の Port Extender、**dsPIC33AK512MPS506
+3相 FOC ＋ LAN9253 EtherCAT スレーブ（Lean 4 バイナリ形式検証付き）**、および Q35 の
+ランタイム CPU-less 動作研究モデル・参照 RTL を含みます。
 
 初回版は設計・評価・開発参加のための Preview です。**実機検証は
-`HIL_NOT_RUN`**。Host テスト、ベンダーコンパイル、実機動作を区別して記録します。
+`HIL_NOT_RUN`**。Host テスト、ベンダーコンパイル、形式検証、実機動作を区別して記録します。
 各 MCU と評価ボードの制約は [SUPPORT_MATRIX](SUPPORT_MATRIX.md) を確認してください。
 
 ## できること
 
 | 領域 | 内容 | 入口 |
 | --- | --- | --- |
-| Native HAL | GPIO／SPI／I2C／ADC／PWM／watchdog／単調増加時刻の契約 | [HAL contract](docs/contracts/HAL_CONTRACT.md) |
+| Native HAL | GPIO／SPI／I2C／ADC／PWM／FOC／EtherCAT／watchdog／単調増加時刻の契約 | [HAL contract](docs/contracts/HAL_CONTRACT.md) |
+| dsPIC33AK FOC + LAN9253 + Lean 4 | `dsPIC33AK512MPS506`（Touch プロファイル準拠）3相 Q15 FOC ＋ LAN9253 EtherCAT ＋ バイナリ直接パッチによる Lean 4.36.0 安全性証明 | [構成・差分・証明結果](docs/AK512_FOC_LAN9253_LEAN4.md) |
 | ソース移行 | Native HAL を呼ぶ STM32 HAL／CMSIS-Driver アダプター | [移行アーキテクチャ](docs/migration/ARM_MIGRATION.md) |
 | 技術的な移行評価 | オフライン解析、移行上の不足・適合性の評価、レポート生成 | [日本語ガイド](docs/MIGRATION_ACCELERATOR.ja.md) |
 | Normal Port Extender | GPIO／PWM／ADC の実験用サービスと評価ボード用の接続 | [構成・ビルド](experimental/normal-port-extender/README.md) |
@@ -27,6 +29,26 @@ CPU-less 動作を研究するモデル・参照 RTL も含みます。
 
 レジスタ、クロック、pin mapping、startup は対象 MCU のコードで定義します。
 移行アダプターで別のドライバースタックを作らず、共通契約に処理を集約します。
+
+## dsPIC33AK512MPS506 FOC ＋ LAN9253 EtherCAT & Lean 4 バイナリ形式検証
+
+EV17P63A の `dsPIC33AK512MPS506` Touch プロファイル（Touch 専用 `ADC5`/`ITC` を温存）をベースに、
+3相相補センタアライン HRPWM（`PG1..PG3`, 20 kHz, デッドタイム 500 ns）、`ADC1` 電流・Vbus 計測、
+および `SPI1` Master 経由の **LAN9253** EtherCAT スレーブ制御を `MCU_HAL` 上に実装しています。
+
+さらに、XC-DSC v4.00 で生成した通常 ELF バイナリを **C 再コンパイルなしで直接パッチ**
+（`tools/foc_lean4/patch_binary_for_lean4.py`）し、両バイナリから抽出した実 dsPIC33A 機械語に対して
+**Lean 4.36.0**（`verification/lean4/ak512_foc_ethercat/DsPIC33AKVerify.lean`、`0 sorry`・標準公理のみ）で安全性証明を行いました。
+
+| 比較項目 | 通常バイナリ (`normal`) | 形式検証済み (`verified`) | 差分 |
+| --- | ---: | ---: | ---: |
+| ELF / Intel HEX サイズ | `161,072 B` / `32,184 B` | `162,888 B` / `32,788 B` | `+1,816 B` / `+604 B` |
+| `0x0080191c` (`_mcu_hal_foc_hw_apply_pwm`) | 無検査 `PGxDC` 書込 | `bra 0x802cf0` ＋ `neop` スクラブ | `115 / 118 B` 変更 |
+| `.lean_gate` (`0x00802cf0`) | なし | `208 B` Flash 安全ゲート | `+208 B` |
+| OP 実行パス命令数 | 19 命令 | 44 命令 | `+25 命令`（200 MHz 時 約 `+125 ns`） |
+| Lean 4 バイナリ安全性検証 | **FAIL**（反例を構成的に証明） | **PASS**（全 32bit 入力・貫通ゼロ・ESM フェイルクローズ証明） | `0 sorry` |
+
+詳細は [docs/AK512_FOC_LAN9253_LEAN4.md](docs/AK512_FOC_LAN9253_LEAN4.md) を参照してください。実機モータ／EtherCAT バス検証は `HIL_NOT_RUN` です。
 
 ## Snapshot から試す
 
@@ -86,8 +108,8 @@ python3 tools/mcu.py gate q35
 ```
 
 固定バージョン、実行結果、評価ボードは [SUPPORT_MATRIX](SUPPORT_MATRIX.md) に記載します。
-追加の MC106 Port Extender ボード構成は実験用の別構成で、
-Native HAL の 6 機種への追加や MC105 の実機検証済みを意味しません。
+追加の MC106 Port Extender ボード構成および AK512MPS506 FOC ＋ LAN9253 EtherCAT イメージは実験用の別構成で、
+Native HAL の 6 機種への追加や実機検証済みを意味しません。
 
 ## CPU-less の現在地
 

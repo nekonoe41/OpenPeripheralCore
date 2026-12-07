@@ -4,24 +4,27 @@
 
 [![Host checks](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml) [![Exact vendor compilers](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml/badge.svg?branch=main)](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
 
-**v0.1.0 Development Preview** · [日本語](README.ja.md) · [Documentation](docs/README.md) · [Support matrix](SUPPORT_MATRIX.md)
+**v0.1.0 Development Preview** · [日本語](README.ja.md) · [Documentation](docs/README.md) · [Support matrix](SUPPORT_MATRIX.md) · [dsPIC33AK FOC + LAN9253 + Lean 4](docs/AK512_FOC_LAN9253_LEAN4.md)
 
 OpenPeripheralCore is a portable C peripheral contract with exact-device
 Microchip backends, STM32 HAL and CMSIS-Driver source-migration adapters, and
 offline technical migration assessment. It also includes experimental Port
-Extenders, including a Q35 runtime CPU-less model and reference RTL.
+Extenders, a **dsPIC33AK512MPS506 3-phase FOC + LAN9253 EtherCAT slave with
+Lean 4 binary-level formal verification**, and a Q35 runtime CPU-less model and
+reference RTL.
 
 The project makes target assumptions and unsupported behavior explicit. This
 preview is intended for engineering evaluation and contribution. Physical
-hardware validation is `HIL_NOT_RUN`; host tests and vendor compilation have
-separate meanings. See the [support matrix](SUPPORT_MATRIX.md) for current
-candidate results and board restrictions.
+hardware validation is `HIL_NOT_RUN`; host tests, vendor compilation, and formal
+proofs have separate meanings. See the [support matrix](SUPPORT_MATRIX.md) for
+current candidate results and board restrictions.
 
 ## What is included
 
 | Area | Purpose | Start here |
 | --- | --- | --- |
-| Native HAL | GPIO, SPI, I2C, ADC, PWM, watchdog, and monotonic-time contracts | [HAL contract](docs/contracts/HAL_CONTRACT.md) |
+| Native HAL | GPIO, SPI, I2C, ADC, PWM, FOC, EtherCAT, watchdog, and monotonic-time contracts | [HAL contract](docs/contracts/HAL_CONTRACT.md) |
+| dsPIC33AK FOC + LAN9253 + Lean 4 | 3-phase Q15 FOC (`PG1..PG3`, `ADC1`) + LAN9253 EtherCAT (`SPI1`) on `dsPIC33AK512MPS506` (touch profile) with binary-patched Lean 4.36.0 safety proofs | [Architecture, diff & proofs](docs/AK512_FOC_LAN9253_LEAN4.md) |
 | Source migration | Thin STM32 HAL and CMSIS-Driver adapters using the same native backends | [Migration architecture](docs/migration/ARM_MIGRATION.md) |
 | Technical assessment | Offline source scanning, adaptation findings, static target fit, and reports | [Migration Accelerator](MIGRATION_ACCELERATOR.md) |
 | Normal Port Extender | Experimental GPIO/PWM/ADC service and exact-device evaluation bindings | [Protocol and builds](experimental/normal-port-extender/README.md) |
@@ -30,6 +33,30 @@ candidate results and board restrictions.
 The native contract owns peripheral semantics. Compatibility adapters translate
 supported names, types, address conventions, callbacks, and errors; exact-device
 code owns registers, clocks, pin mapping, and startup.
+
+## dsPIC33AK512MPS506 FOC + LAN9253 EtherCAT & Lean 4 binary verification
+
+Built on the EV17P63A `dsPIC33AK512MPS506` touch profile (`ADC5`/`ITC` preserved
+for Touch), this target runs 3-phase complementary center-aligned HRPWM
+(`PG1..PG3`, 20 kHz, 500 ns dead-time), `ADC1` current/Vbus sampling, and a
+Microchip **LAN9253** EtherCAT Slave Controller over `SPI1` Master (`MCU_HAL`).
+
+A binary-level ELF patcher (`tools/foc_lean4/patch_binary_for_lean4.py`)
+transforms the compiled XC-DSC v4.00 binary directly—without recompiling C—so
+that **Lean 4.36.0** (`verification/lean4/ak512_foc_ethercat/DsPIC33AKVerify.lean`,
+`0 sorry`, standard axioms only) proves inverter safety over the exact extracted
+dsPIC33A machine words:
+
+| Metric | Normal (`ak_foc_ethercat_normal`) | Verified (`ak_foc_ethercat_verified`) | Delta |
+| --- | ---: | ---: | ---: |
+| ELF / HEX size | `161,072 B` / `32,184 B` | `162,888 B` / `32,788 B` | `+1,816 B` / `+604 B` |
+| `0x0080191c` (`_mcu_hal_foc_hw_apply_pwm`) | Unchecked `PGxDC` stores | `bra 0x802cf0` + `neop` scrub | `115 / 118 B` patched |
+| `.lean_gate` (`0x00802cf0`) | none | `208 B` Flash safety gate | `+208 B` |
+| OP-path instructions | 19 | 44 | `+25` (~125 ns @ 200 MHz) |
+| Lean 4 binary safety proof | **FAIL** (counterexample proved) | **PASS** (all 32-bit inputs, zero shoot-through, ESM fail-closed) | `0 sorry` |
+
+See [docs/AK512_FOC_LAN9253_LEAN4.md](docs/AK512_FOC_LAN9253_LEAN4.md) for full
+details. Physical motor / EtherCAT HIL remains `HIL_NOT_RUN`.
 
 ## Run from a source snapshot
 
@@ -98,9 +125,9 @@ python3 tools/mcu.py gate q35
 ```
 
 The [support matrix](SUPPORT_MATRIX.md) lists the pinned compiler/pack versions,
-results, and evaluation boards. The extra MC106 Port Extender board binding is
-an experimental configuration; it does not change the six native HAL targets
-or validate MC105 hardware.
+results, and evaluation boards. The extra MC106 Port Extender board binding and
+the AK512MPS506 FOC + LAN9253 EtherCAT image are experimental configurations;
+they do not change the six native HAL targets or validate hardware.
 
 ## CPU-less research status
 
