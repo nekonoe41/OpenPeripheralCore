@@ -1,0 +1,21 @@
+{"schema_version": "g10.comm_trace.v1", "record_type": "run_metadata", "run_id": "lan9253_ethercat_12ax_1khz_ow", "transport_id": "lan9253_ethercat", "transport_label": "LAN9253 EtherCAT one-way (synthetic fixture)", "data_provenance": "synthetic_fixture", "measurement_span": "host_tx_to_mcu_rx_12ax", "direction": "one_way", "axis_count": 12, "update_period_us": 1000, "payload_bytes": 128, "expected_sample_count": 20, "public_spec_ref": "lan9253_ethercat", "notes": "Synthetic fixture only; NOT hardware measurement."}
+{"record_type": "sample", "seq": 0, "direction": "one_way", "host_us": 11.0, "bus_us": 18.0, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 1, "direction": "one_way", "host_us": 11.2, "bus_us": 17.8, "mcu_us": 16.2}
+{"record_type": "sample", "seq": 2, "direction": "one_way", "host_us": 10.8, "bus_us": 18.2, "mcu_us": 15.8}
+{"record_type": "sample", "seq": 3, "direction": "one_way", "host_us": 11.5, "bus_us": 18.0, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 4, "direction": "one_way", "host_us": 11.0, "bus_us": 17.9, "mcu_us": 16.1}
+{"record_type": "sample", "seq": 5, "direction": "one_way", "host_us": 11.7, "bus_us": 18.1, "mcu_us": 16.4}
+{"record_type": "sample", "seq": 6, "direction": "one_way", "host_us": 11.1, "bus_us": 18.0, "mcu_us": 15.9}
+{"record_type": "sample", "seq": 7, "direction": "one_way", "host_us": 10.9, "bus_us": 17.8, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 8, "direction": "one_way", "host_us": 12.0, "bus_us": 18.3, "mcu_us": 16.5}
+{"record_type": "sample", "seq": 9, "direction": "one_way", "host_us": 11.2, "bus_us": 18.0, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 10, "direction": "one_way", "host_us": 10.5, "bus_us": 17.7, "mcu_us": 15.8}
+{"record_type": "sample", "seq": 11, "direction": "one_way", "host_us": 11.4, "bus_us": 18.1, "mcu_us": 16.2}
+{"record_type": "sample", "seq": 12, "direction": "one_way", "host_us": 12.5, "bus_us": 18.8, "mcu_us": 16.7}
+{"record_type": "sample", "seq": 13, "direction": "one_way", "host_us": 11.0, "bus_us": 18.0, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 14, "direction": "one_way", "host_us": 11.2, "bus_us": 17.8, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 15, "direction": "one_way", "host_us": 11.6, "bus_us": 18.2, "mcu_us": 16.3}
+{"record_type": "sample", "seq": 16, "direction": "one_way", "host_us": 11.1, "bus_us": 17.9, "mcu_us": 16.0}
+{"record_type": "sample", "seq": 17, "direction": "one_way", "host_us": 11.3, "bus_us": 18.1, "mcu_us": 16.1}
+{"record_type": "sample", "seq": 18, "direction": "one_way", "host_us": 14.0, "bus_us": 19.5, "mcu_us": 18.0}
+{"record_type": "sample", "seq": 19, "direction": "one_way", "host_us": 11.0, "bus_us": 18.0, "mcu_us": 16.0}

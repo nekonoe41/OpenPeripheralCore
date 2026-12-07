@@ -1,0 +1,35 @@
+$date 2026-12-07 $end
+$version OpenPeripheralCore G05 Reference Model (host-only; no hardware perf claim) $end
+$comment Host-side reference model only; no real hardware bandwidth, DMA throughput, or hardware sampling performance is claimed or verified. | state=COMPLETE triggered=1 trigger_tick=0 wrap_count=2 missing_count=1 overflow=0 overflow_lost_count=0 $end
+$timescale 1us $end
+$scope module mcu_hal_capture $end
+$var wire 1 ! spi_sck $end
+$var wire 1 " spi_mosi $end
+$var wire 1 # i2c_sda $end
+$var wire 1 $ pwm0 $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0!
+1"
+1#
+0$
+$end
+#10
+0"
+0#
+1$
+#20
+1!
+#30
+x!
+x"
+x#
+x$
+#40
+1!
+1"
+0#
+1$
+#50

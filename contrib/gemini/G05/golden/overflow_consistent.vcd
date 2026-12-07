@@ -1,0 +1,21 @@
+$date 2026-12-07 $end
+$version OpenPeripheralCore G05 Reference Model (host-only; no hardware perf claim) $end
+$comment Host-side reference model only; no real hardware bandwidth, DMA throughput, or hardware sampling performance is claimed or verified. | state=COMPLETE triggered=1 trigger_tick=102 wrap_count=0 missing_count=0 overflow=1 overflow_lost_count=2 $end
+$timescale 1us $end
+$scope module mcu_hal_capture $end
+$var wire 1 ! gpio0 $end
+$var wire 1 " gpio1 $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+1!
+0"
+$end
+#1
+0!
+1"
+#2
+1!
+#3
+0"

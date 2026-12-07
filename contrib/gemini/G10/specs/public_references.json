@@ -1,0 +1,48 @@
+{
+  "schema_version": "g10.public_references.v1",
+  "note": "Public reference metadata only. Published figures are NOT hardware benchmark measurements in this repository and must never be used to rank transports.",
+  "references": {
+    "odri_raw_ethernet": {
+      "name": "Open Dynamic Robot Initiative (ODRI) Master Board - Raw Ethernet",
+      "data_provenance": "public_spec_only",
+      "license": "BSD-2-Clause (master-board repository)",
+      "urls": [
+        "https://github.com/open-dynamic-robot-initiative/master-board",
+        "https://github.com/open-dynamic-robot-initiative/master-board/blob/master/sdk/master_board_sdk/README.md",
+        "https://open-dynamic-robot-initiative.github.io/"
+      ],
+      "published_characteristics": {
+        "link_layer": "Raw Ethernet L2 frames (100 Mbps)",
+        "published_rtt_note": "README reports ~0.2 ms round-trip time (including driver and OS latency) for a 127-byte message over wired Ethernet; ~1.2 ms over Wi-Fi ESP-NOW",
+        "typical_control_rate_hz": 1000,
+        "max_spi_slaves": 8,
+        "max_axes_typical": 16
+      }
+    },
+    "lan9253_ethercat": {
+      "name": "Microchip LAN9253 2/3-Port EtherCAT SubDevice Controller",
+      "data_provenance": "public_spec_only",
+      "license": "Proprietary datasheet (Microchip Technology Inc.; specification facts referenced only)",
+      "urls": [
+        "https://www.microchip.com/en-us/product/lan9253",
+        "https://ww1.microchip.com/downloads/aemDocuments/documents/UNG/ProductDocuments/DataSheets/LAN9253-Data-Sheet-DS00003421.pdf",
+        "https://www.ethercat.org/download/documents/ESC_Overview.pdf"
+      ],
+      "published_characteristics": {
+        "link_layer": "EtherCAT 100BASE-TX full-duplex (100 Mbps) with dual integrated PHYs",
+        "esc_resources": "8 FMMUs, 8 SyncManagers, 8 KB DPRAM, 64-bit Distributed Clock (DC)",
+        "mcu_interfaces": "SPI/SQI or 8/16-bit HBI host bus interface",
+        "published_rtt_note": "System-level RTT depends on master NIC/stack, cable/topology, ESC forwarding, and MCU SPI/PDO cycle; not a single datasheet scalar."
+      }
+    },
+    "future_transport_slot": {
+      "name": "Future Transport Placeholder (e.g., CAN-FD / 10BASE-T1S / Custom FPGA)",
+      "data_provenance": "unmeasured",
+      "license": "TBD",
+      "urls": [],
+      "published_characteristics": {
+        "note": "Extension slot for future transport profiles using the g10.comm_trace.v1 JSONL schema."
+      }
+    }
+  }
+}

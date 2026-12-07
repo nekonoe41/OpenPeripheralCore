@@ -1,0 +1,7 @@
+{
+  "domain": "host",
+  "suite": "host_portable_semantics",
+  "result": "PASS",
+  "tests_passed": 42,
+  "hil_executed": false
+}

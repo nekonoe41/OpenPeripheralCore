@@ -1,0 +1,6 @@
+{
+  "board_id": "EV55P36A",
+  "mounted_device": "PIC18F56Q35",
+  "probe_channels": ["SPI_SCK", "SPI_MOSI", "PWM_OUT"],
+  "voltage_v": 3.3
+}

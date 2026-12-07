@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "package_id": "G04",
+  "base_commit_sha": "6b85fc881be6e0ef342c7c45079e2e3eb599ad07",
+  "inspected_date": "2026-12-07",
+  "board_id": "ak-ev74h48a-ev80l65a",
+  "family": "dsPIC33AK",
+  "board": {
+    "vendor": "Microchip Technology",
+    "name": "dsPIC33 Curiosity Platform Development Board (EV74H48A) + dsPIC33AK512MPS512 General Purpose DIM (EV80L65A)",
+    "part_numbers": ["EV74H48A", "EV80L65A"],
+    "configuration_type": "base_board_plus_120pin_gp_dim",
+    "debugger": "Integrated PICkit On-Board 4 (PKOB4) via USB-C J24; optional external ICSP on J11 or DIM J2 (DNP)",
+    "repo_profile_ref": null
+  },
+  "target_mcu": {
+    "part_number": "dsPIC33AK512MPS512",
+    "core": "32-bit dsPIC33A DSC with single/double-precision FPU",
+    "package": "128-pin TQFP",
+    "pin_count": 128,
+    "flash_kb": 512,
+    "sram_kb": 64
+  },
+  "references": [
+    {
+      "doc_id": "DS70005562D",
+      "revision": "Rev. D (June 2026)",
+      "title": "dsPIC33 Curiosity Platform Development Board User Guide",
+      "kind": "user_guide",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf",
+      "license_note": "Microchip Technology Inc. official documentation (use permitted with Microchip products per Legal Notice p. 2)."
+    },
+    {
+      "doc_id": "DS70005563A",
+      "revision": "Rev. A (2024)",
+      "title": "dsPIC33AK512MPS512 General Purpose Dual In-Line Module (DIM) Information Sheet",
+      "kind": "information_sheet",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf",
+      "license_note": "Microchip Technology Inc. official documentation (use permitted with Microchip products per Legal Notice p. 14)."
+    },
+    {
+      "doc_id": "DS70005591D",
+      "revision": "Rev. D (2025-2026)",
+      "title": "dsPIC33AK512MPS512 Family Data Sheet",
+      "kind": "datasheet",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf",
+      "license_note": "Microchip Technology Inc. official documentation."
+    }
+  ],
+  "operating_voltage": {
+    "status": "confirmed_usable",
+    "mcu_vdd_min_v": 3.0,
+    "mcu_vdd_max_v": 3.6,
+    "board_default_v": 3.3,
+    "board_selectable_v": [3.3],
+    "io_voltage_domain": "3.3V (Board_VDD / DIM_VDD; boost circuit in Bypass mode)",
+    "selection_mechanism": "EV74H48A monitors DIM pin P55_Board_VDD_Select; EV80L65A leaves P55 NC so boost operates in 3.3V Bypass mode. J2 current-measurement jumper must be installed.",
+    "notes": [
+      "dsPIC33AK512MPS512 operating range is 3.0V to 3.6V across -40C to +150C (DC to 200 MHz).",
+      "EV74H48A accepts 5V input via USB-C (J24), external 5V, or PoDL; 5V boost mode on EV74H48A is only enabled for 5V DIMs that ground P55 and must not be forced on EV80L65A."
+    ],
+    "citations": [
+      {
+        "doc_id": "DS70005591D",
+        "section": "Operating Conditions",
+        "page": "1",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"
+      },
+      {
+        "doc_id": "DS70005562D",
+        "section": "1.2 Powering the Board / 1.2.4 Boost Circuit",
+        "page": "9-10",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"
+      },
+      {
+        "doc_id": "DS70005563A",
+        "section": "Table 1: dsPIC33AK512MPS512 DIM Mappings (DIM Pin 55)",
+        "page": "3",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"
+      }
+    ]
+  },
+  "clock_configuration": {
+    "status": "confirmed_usable",
+    "max_cpu_freq_mhz": 200.0,
+    "external_oscillators": [
+      {
+        "designator": "Y1 (EV80L65A)",
+        "frequency_hz": 8000000,
+        "populated": true,
+        "mcu_pins": ["CLKI"],
+        "part_or_type": "Microchip DSC6011JI2B-008.0000 single-ended 8.000 MHz MEMS clock oscillator",
+        "notes": "Mounted on EV80L65A DIM; feeds dsPIC33AK512MPS512 CLKI directly (EC mode)."
+      }
+    ],
+    "internal_oscillators": [
+      "8 MHz Internal Fast RC (FRC) oscillator (+/-1% at 0C to 85C)",
+      "8 MHz Internal Backup Fast RC (BFRC) oscillator (+/-2%) with 32 kHz divided output"
+    ],
+    "pll_summary": "Multiple Clock Generators (CLKGEN) and PLLs supporting up to 200 MHz CPU clock and high-speed PWM/ADC clocks.",
+    "citations": [
+      {
+        "doc_id": "DS70005563A",
+        "section": "Figure 1 Schematic Revision 4.0 & Table A-1 BOM",
+        "page": "11, 13",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"
+      },
+      {
+        "doc_id": "DS70005591D",
+        "section": "Operating Conditions, Controller Features, Ch. 12 Oscillator and Clocking Module",
+        "page": "1, 5, 723-776",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"
+      }
+    ]
+  },
+  "pin_mux": {
+    "mechanism": "Peripheral Pin Select (PPS) via RPn remappable I/O pins plus fixed-function pins for I2C, ADC, High-Res PWM, and ICSP.",
+    "summary": "120-pin GP DIM J1 maps dsPIC33AK512MPS512 128-pin TQFP signals to EV74H48A mikroBUS A/B, Xplained Pro EXT1/EXT2, GPIO headers J3/J10, SQI Flash, CAN FD, USB-UART, LEDs, switches, potentiometer, and touch pads. RMII/OA3P and Trace DIM pins are NC on EV80L65A.",
+    "citations": [
+      {
+        "doc_id": "DS70005563A",
+        "section": "Table 1 DIM Mappings & Table 2 MCU Mappings",
+        "page": "2-10",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"
+      },
+      {
+        "doc_id": "DS70005591D",
+        "section": "11.2.1 Peripheral Pin Select (PPS) Overview",
+        "page": "618",
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"
+      }
+    ],
+    "pins": [
+      {
+        "mcu_pin": "RD5",
+        "package_pin": 115,
+        "dim_pin": 92,
+        "board_net": "P92_GPIO",
+        "headers_or_peripherals": ["General purpose IO header (J3/J10)"],
+        "alternate_functions": ["RP54", "PWM5H", "ASCL1", "IOMBD1", "RD5"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RD6",
+        "package_pin": 116,
+        "dim_pin": 94,
+        "board_net": "P94_GPIO",
+        "headers_or_peripherals": ["General purpose IO header (J3/J10)"],
+        "alternate_functions": ["RP55", "PWM5L", "ASDA1", "IOMBD0", "RD6"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RE10",
+        "package_pin": 30,
+        "dim_pin": 83,
+        "board_net": "P83_mkB_A_SCK",
+        "headers_or_peripherals": ["mikroBUS A pin 4 (SCK)"],
+        "alternate_functions": ["RP75", "RE10"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RG9",
+        "package_pin": 89,
+        "dim_pin": 85,
+        "board_net": "P85_mkB_A_MISO",
+        "headers_or_peripherals": ["mikroBUS A pin 5 (MISO)"],
+        "alternate_functions": ["RP106", "RG9"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RG4",
+        "package_pin": 90,
+        "dim_pin": 87,
+        "board_net": "P87_mkB_A_MOSI",
+        "headers_or_peripherals": ["mikroBUS A pin 6 (MOSI)"],
+        "alternate_functions": ["RP101", "RG4"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RE5",
+        "package_pin": 26,
+        "dim_pin": 81,
+        "board_net": "P81_mkB_A_CS",
+        "headers_or_peripherals": ["mikroBUS A pin 3 (CS)"],
+        "alternate_functions": ["CVDTX24", "RP70", "RE5"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RF9",
+        "package_pin": 36,
+        "dim_pin": 35,
+        "board_net": "P35_mkB_B_SCK",
+        "headers_or_peripherals": ["mikroBUS B pin 4 (SCK)"],
+        "alternate_functions": ["RP90", "RF9"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RF8",
+        "package_pin": 39,
+        "dim_pin": 37,
+        "board_net": "P37_mkB_B_MISO",
+        "headers_or_peripherals": ["mikroBUS B pin 5 (MISO)"],
+        "alternate_functions": ["RP89", "RF8"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RF11",
+        "package_pin": 42,
+        "dim_pin": 39,
+        "board_net": "P39_mkB_B_MOSI",
+        "headers_or_peripherals": ["mikroBUS B pin 6 (MOSI)"],
+        "alternate_functions": ["RP92", "RF11"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RB12",
+        "package_pin": 35,
+        "dim_pin": 33,
+        "board_net": "P33_mkB_B_CS",
+        "headers_or_peripherals": ["mikroBUS B pin 3 (CS)"],
+        "alternate_functions": ["CVDAN28", "CVDTX12", "CMP3D", "RP29", "RB12"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RC7",
+        "package_pin": 75,
+        "dim_pin": 4,
+        "board_net": "P4_mkB_B_XPRO1_SDA",
+        "headers_or_peripherals": ["mikroBUS B pin 11 (SDA)", "XPRO1 pin 11 (SDA)", "tied to P65 via R39"],
+        "alternate_functions": ["RP40", "SDA3", "IOMAF7", "RC7"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005563A", "section": "Table 1", "page": "2", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"},
+          {"doc_id": "DS70005562D", "section": "2.2.1-2.2.2 I2C Bus Connect", "page": "12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "RC6",
+        "package_pin": 73,
+        "dim_pin": 6,
+        "board_net": "P6_mkB_B_XPRO1_SCL",
+        "headers_or_peripherals": ["mikroBUS B pin 12 (SCL)", "XPRO1 pin 12 (SCL)", "tied to P67 via R38"],
+        "alternate_functions": ["RP39", "SCL3", "RC6"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005563A", "section": "Table 1", "page": "2", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"},
+          {"doc_id": "DS70005562D", "section": "2.2.1-2.2.2 I2C Bus Connect", "page": "12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "RD8",
+        "package_pin": 125,
+        "dim_pin": 65,
+        "board_net": "P65_mkB_A_USB_SDA",
+        "headers_or_peripherals": ["mikroBUS A pin 11 (SDA)", "MCP2221A I2C-USB SDA", "tied to P4 via R39"],
+        "alternate_functions": ["CVDTX18", "RP57", "ASDA2", "IOMAF3", "RD8"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"},
+          {"doc_id": "DS70005562D", "section": "2.2.1-2.2.2 I2C Bus Connect", "page": "12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "RD7",
+        "package_pin": 124,
+        "dim_pin": 67,
+        "board_net": "P67_mkB_A_USB_SCL",
+        "headers_or_peripherals": ["mikroBUS A pin 12 (SCL)", "MCP2221A I2C-USB SCL", "tied to P6 via R38"],
+        "alternate_functions": ["CVDTX17", "RP56", "ASCL2", "IOMAF4", "RD7"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"},
+          {"doc_id": "DS70005562D", "section": "2.2.1-2.2.2 I2C Bus Connect", "page": "12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "RC3",
+        "package_pin": 84,
+        "dim_pin": 75,
+        "board_net": "P75_mkB_A_PWM",
+        "headers_or_peripherals": ["mikroBUS A pin 16 (PWM)"],
+        "alternate_functions": ["RP36", "PWM3H", "IOMAD5", "RC3"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RG1",
+        "package_pin": 66,
+        "dim_pin": 27,
+        "board_net": "P27_mkB_B_PWM",
+        "headers_or_peripherals": ["mikroBUS B pin 16 (PWM)"],
+        "alternate_functions": ["RP98", "APWM4H", "IOMBD11", "RG1"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RA0",
+        "package_pin": 4,
+        "dim_pin": 77,
+        "board_net": "P77_mkB_A_AN",
+        "headers_or_peripherals": ["mikroBUS A pin 1 (AN)"],
+        "alternate_functions": ["PGD2", "AD3AN5", "CVDAN10", "CMP6A", "RP1", "SCL2", "RA0"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RA3",
+        "package_pin": 27,
+        "dim_pin": 29,
+        "board_net": "P29_mkB_B_AN",
+        "headers_or_peripherals": ["mikroBUS B pin 1 (AN)"],
+        "alternate_functions": ["OA1IN-", "AD1ANN2", "AD1AN2", "CVDAN3", "CMP1C", "RP4", "RA3"],
+        "status": "confirmed_usable",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RA7",
+        "package_pin": 5,
+        "dim_pin": 66,
+        "board_net": "P66_POT",
+        "headers_or_peripherals": ["On-board 10kOhm Potentiometer"],
+        "alternate_functions": ["AD5ANN1", "AD5AN0", "CVDAN7", "CMP6B", "RP8", "SDA2", "RA7"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [
+          {"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"},
+          {"doc_id": "DS70005562D", "section": "2.6 10k Ohm Potentiometer", "page": "13", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"}
+        ]
+      },
+      {
+        "mcu_pin": "RD9",
+        "package_pin": 98,
+        "dim_pin": 68,
+        "board_net": "P68_LED_R",
+        "headers_or_peripherals": ["On-board RGB LED (Red)"],
+        "alternate_functions": ["RP58", "PWM6H", "IOMBD3", "IOMBF7", "RD9"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RD0",
+        "package_pin": 101,
+        "dim_pin": 70,
+        "board_net": "P70_LED_G",
+        "headers_or_peripherals": ["On-board RGB LED (Green)"],
+        "alternate_functions": ["RP49", "PWM2H", "IOMAD3", "RD0"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RD2",
+        "package_pin": 106,
+        "dim_pin": 72,
+        "board_net": "P72_LED_B",
+        "headers_or_peripherals": ["On-board RGB LED (Blue)"],
+        "alternate_functions": ["TDO", "RP51", "PWM1H", "IOMAD1", "RD2"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RC5",
+        "package_pin": 83,
+        "dim_pin": 49,
+        "board_net": "P49_PGD",
+        "headers_or_peripherals": ["PKOB4 / ICSP PGD3"],
+        "alternate_functions": ["PGD3", "RP38", "PWM4L", "IOMAD6", "RC5"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      },
+      {
+        "mcu_pin": "RC2",
+        "package_pin": 82,
+        "dim_pin": 51,
+        "board_net": "P51_PGC",
+        "headers_or_peripherals": ["PKOB4 / ICSP PGC3"],
+        "alternate_functions": ["PGC3", "RP35", "PWM4H", "IOMAD7", "RC2"],
+        "status": "confirmed_conflict_or_restricted",
+        "citations": [{"doc_id": "DS70005563A", "section": "Table 1", "page": "3", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}]
+      }
+    ]
+  },
+  "onboard_conflicts": [
+    {
+      "conflict_id": "AK-CONFLICT-I2C-BRIDGE",
+      "involved_pins": ["RC7", "RC6", "RD8", "RD7"],
+      "involved_peripherals": ["i2c", "gpio"],
+      "severity": "high",
+      "isolation_mechanism": "Remove R38 and R39 to separate mikroBUS B + XPRO1 (P4/P6 -> RC7/RC6) from mikroBUS A + MCP2221A USB-I2C (P65/P67 -> RD8/RD7).",
+      "description": "Default populated R38/R39 ties DIM pins P4-P65 and P6-P67 into one shared I2C bus; unused I2C module pins must stay digital input, and MCP2221A + dsPIC host contention must be avoided.",
+      "citations": [
+        {
+          "doc_id": "DS70005562D",
+          "section": "2.2.1-2.2.2 I2C Bus Connect",
+          "page": "12",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"
+        }
+      ]
+    },
+    {
+      "conflict_id": "AK-CONFLICT-RGB-PWM",
+      "involved_pins": ["RD9", "RD0", "RD2"],
+      "involved_peripherals": ["pwm", "gpio"],
+      "severity": "medium",
+      "isolation_mechanism": "No jumper isolation documented; use alternate PWM outputs on mikroBUS A/B (RC3/PWM3H, RG1/APWM4H) or J3/J10 (RD5/PWM5H, RD6/PWM5L).",
+      "description": "On-board RGB LED is wired to PWM6H (RD9), PWM2H (RD0), and PWM1H (RD2).",
+      "citations": [
+        {
+          "doc_id": "DS70005563A",
+          "section": "Table 1",
+          "page": "4",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"
+        }
+      ]
+    },
+    {
+      "conflict_id": "AK-CONFLICT-POT-ADC",
+      "involved_pins": ["RA7"],
+      "involved_peripherals": ["adc", "i2c"],
+      "severity": "low",
+      "isolation_mechanism": "Potentiometer is wired directly to P66_POT (RA7/AD5AN0/SDA2) with 20-ohm end resistors; use mikroBUS A/B or XPRO1/2 ADC pins for external analog inputs.",
+      "description": "10kOhm potentiometer loads RA7 (AD5AN0/SDA2).",
+      "citations": [
+        {
+          "doc_id": "DS70005562D",
+          "section": "2.6 10k Ohm Potentiometer",
+          "page": "13",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"
+        }
+      ]
+    },
+    {
+      "conflict_id": "AK-CONFLICT-ICSP-PWM4",
+      "involved_pins": ["RC5", "RC2"],
+      "involved_peripherals": ["pwm", "gpio"],
+      "severity": "high",
+      "isolation_mechanism": "Reserved for PKOB4/ICSP programming and debugging (PGD3/PGC3).",
+      "description": "RC5 (PWM4L) and RC2 (PWM4H) are dedicated to ICSP debug lines during active debugging.",
+      "citations": [
+        {
+          "doc_id": "DS70005563A",
+          "section": "Table 1",
+          "page": "3",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"
+        }
+      ]
+    }
+  ],
+  "peripherals": {
+    "gpio": {
+      "status": "confirmed_usable",
+      "summary": "Unconflicted GPIO pins are exposed on J3/J10 (RD5, RD6), mikroBUS A/B, and Xplained Pro EXT1/EXT2 headers.",
+      "candidate_pins": ["RD5", "RD6", "RE10", "RG9", "RG4", "RE5", "RF9", "RF8", "RF11", "RB12"],
+      "conflicts_or_restrictions": [
+        "On-board LEDs (RC8-RC15, RD0, RD2, RD9), buttons (RB2, RF0, RF3), SQI Flash, CAN FD, USB-UART, and ICSP occupy their respective DIM pins."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "2-5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    },
+    "spi": {
+      "status": "confirmed_usable",
+      "summary": "dsPIC33AK512MPS512 provides four 4-wire SPI modules routable via PPS; EV74H48A exposes independent SPI pin sets on mikroBUS A and mikroBUS B.",
+      "candidate_pins": ["RE10", "RG9", "RG4", "RE5", "RF9", "RF8", "RF11", "RB12"],
+      "conflicts_or_restrictions": [
+        "On-board SST26VF020A 2Mbit SQI Flash occupies separate pins (RE0, RE1, RE3, RA12, RA13, RD15) and does not conflict with mikroBUS A/B."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005591D", "section": "Peripheral Features & Ch. 21 SPI", "page": "4, 1517", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"},
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "3-5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    },
+    "i2c": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "Three I2C modules on MCU; board ties I2C2 (mikroBUS A + MCP2221A) and I2C3 (mikroBUS B + XPRO1) together via R38/R39 by default.",
+      "candidate_pins": ["RC7", "RC6", "RD8", "RD7"],
+      "conflicts_or_restrictions": [
+        "AK-CONFLICT-I2C-BRIDGE: R38/R39 populated by default shorts P4-P65 and P6-P67; MCP2221A host contention possible; remove R38/R39 for two independent I2C buses."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005562D", "section": "2.2.1-2.2.2 I2C Bus Connect", "page": "12", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/UserGuides/dsPIC33-Curiosity-Platform-Development-Board-User-Guide-DS70005562.pdf"},
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "2, 4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    },
+    "i2s": {
+      "status": "confirmed_conflict_or_restricted",
+      "summary": "MCU SPI modules support Audio Protocol Interface Mode (I2S) via PPS, but EV74H48A+EV80L65A has no onboard I2S codec or dedicated audio header; external codec must be wired to mikroBUS/XPRO/J3-J10 PPS pins and shares SPI peripheral instances.",
+      "candidate_pins": ["RE10", "RG9", "RG4", "RE5"],
+      "conflicts_or_restrictions": [
+        "No onboard I2S audio codec or master-clock (MCLK) oscillator dedicated to audio sample rates (44.1/48 kHz).",
+        "Shares SPI module instances and PPS pins with mikroBUS A/B SPI."
+      ],
+      "unconfirmed_items": [
+        "Exact audio sample-rate jitter/MCLK synthesis accuracy from 8 MHz MEMS oscillator not measured."
+      ],
+      "citations": [
+        {"doc_id": "DS70005591D", "section": "Peripheral Features, 21.2.3 & 21.4.2 Audio Protocol Interface Mode", "page": "4, 1521, 1552", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"},
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "4-5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    },
+    "adc": {
+      "status": "confirmed_usable",
+      "summary": "Five 12-bit 40 MSPS ADC modules on MCU; unconflicted analog inputs exposed on mikroBUS A (RA0/AD3AN5), mikroBUS B (RA3/AD1AN2), and XPRO1/EXT2, plus onboard 10kOhm pot on RA7/AD5AN0.",
+      "candidate_pins": ["RA0", "RA3", "RA7"],
+      "conflicts_or_restrictions": [
+        "RA7 (AD5AN0) is loaded by the onboard 10kOhm potentiometer.",
+        "Capacitive touch pads occupy RA1/RA2/RA8/RA9/RA10/RA11 when jumpers J4-J9 are installed."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005591D", "section": "High-Speed Analog-to-Digital Converters & Ch. 16 ADC", "page": "3, 1223", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"},
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "3-4", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    },
+    "pwm": {
+      "status": "confirmed_usable",
+      "summary": "High-Resolution PWM with Fine Edge Placement (78 ps) plus Auxiliary PWM; unconflicted outputs available on mikroBUS A (RC3/PWM3H), mikroBUS B (RG1/APWM4H), and J3/J10 GPIO header (RD5/PWM5H, RD6/PWM5L).",
+      "candidate_pins": ["RC3", "RG1", "RD5", "RD6"],
+      "conflicts_or_restrictions": [
+        "PWM1H (RD2), PWM2H (RD0), and PWM6H (RD9) drive the onboard RGB LED.",
+        "PWM4H (RC2) and PWM4L (RC5) are shared with ICSP PGC3/PGD3."
+      ],
+      "unconfirmed_items": [],
+      "citations": [
+        {"doc_id": "DS70005591D", "section": "High-Resolution PWM & Ch. 15", "page": "3, 992", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf"},
+        {"doc_id": "DS70005563A", "section": "Table 1", "page": "3-5", "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/InformationSheet/dsPIC33AK512MPS512-General-Purpose-DIM-Info-Sheet-DS70005563.pdf"}
+      ]
+    }
+  },
+  "unverified_scope": [
+    {
+      "item": "EV74H48A R5 and EV80L65A CAD/Gerber Board Design Files ZIP archives",
+      "reason": "Hosted under Microchip secure download URL (/downloads/secure/...) requiring authenticated account; inspection relied on publicly downloadable DS70005562D and DS70005563A PDFs.",
+      "status": "unconfirmed"
+    },
+    {
+      "item": "Physical board electrical measurements (DIM_VDD rail voltage, PWM edge jitter, ADC noise floor, SPI/I2C/I2S signal integrity)",
+      "reason": "No physical EV74H48A+EV80L65A hardware or HIL bench measurement performed in G04.",
+      "status": "unconfirmed"
+    }
+  ]
+}

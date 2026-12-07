@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openperipheralcore.local/schemas/g10.comm_trace.v1.json",
+  "title": "G10 Communication Trace JSONL Record Schema",
+  "description": "Each line of a G10 .jsonl trace file is either the single leading run_metadata record or a sample record.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "transport_id",
+        "data_provenance",
+        "measurement_span",
+        "direction",
+        "axis_count",
+        "update_period_us",
+        "expected_sample_count"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "schema_version": { "const": "g10.comm_trace.v1" },
+        "record_type": { "const": "run_metadata" },
+        "run_id": { "type": "string", "minLength": 1 },
+        "transport_id": { "type": "string", "minLength": 1 },
+        "transport_label": { "type": "string" },
+        "data_provenance": {
+          "type": "string",
+          "enum": [
+            "synthetic_fixture",
+            "unmeasured",
+            "spec_estimate",
+            "measured_hardware"
+          ]
+        },
+        "measurement_span": { "type": "string", "minLength": 1 },
+        "direction": { "type": "string", "enum": ["one_way", "round_trip"] },
+        "axis_count": { "type": "integer", "minimum": 1 },
+        "update_period_us": { "type": "number", "exclusiveMinimum": 0 },
+        "payload_bytes": { "type": "integer", "minimum": 0 },
+        "expected_sample_count": { "type": "integer", "minimum": 0 },
+        "public_spec_ref": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["record_type", "seq", "direction", "host_us", "bus_us", "mcu_us"],
+      "additionalProperties": false,
+      "properties": {
+        "record_type": { "const": "sample" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "direction": { "type": "string", "enum": ["one_way", "round_trip"] },
+        "host_us": { "type": "number", "minimum": 0 },
+        "bus_us": { "type": "number", "minimum": 0 },
+        "mcu_us": { "type": "number", "minimum": 0 }
+      }
+    }
+  ]
+}
