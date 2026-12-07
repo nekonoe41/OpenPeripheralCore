@@ -5,6 +5,9 @@
 Derived from the `dsPIC33AK512MPS506` EV17P63A touch profile (`targets/dspic33ak512mps506`).
 Physical hardware-in-the-loop (HIL), inverter power stage, and EtherCAT bus timing remain `NOT_RUN`.
 
+
+The historically named `verified_binary_zero_shoot_through` theorem checks the final modeled dead-time register values when a high-side override is released. It does not prove actual pin non-overlap, switching transients, or hardware shoot-through. The ESM result is a pure transition-model theorem, not execution of an EtherCAT device.
+
 ## Architecture
 - **Portable MCU_HAL contracts**: `include/mcu_hal/foc.h`, `include/mcu_hal/ethercat.h`
 - **Portable cores**: `src/core/foc_core.c` (Q15 Clarke/Park/PI/SVPWM), `src/core/lan9253_esc.c` (LAN9253 SPI Mode 0, indirect CSR, PRAM RxPDO/TxPDO, ESM)

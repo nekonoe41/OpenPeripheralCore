@@ -40,13 +40,15 @@ EV17P63A の `dsPIC33AK512MPS506` Touch プロファイル（Touch 専用 `ADC5`
 （`tools/foc_lean4/patch_binary_for_lean4.py`）し、両バイナリから抽出した実 dsPIC33A 機械語に対して
 **Lean 4.36.0**（`verification/lean4/ak512_foc_ethercat/DsPIC33AKVerify.lean`、`0 sorry`・標準公理のみ）で安全性証明を行いました。
 
+以下は逆クラーク修正**前**の固定ELFの結果です。証明対象はモデル内のPWMレジスタ終状態と、別に定義したESM遷移です。実ピンの非重複・電力段の貫通電流、または修正後のELFを証明したものではありません。
+
 | 比較項目 | 通常バイナリ (`normal`) | 形式検証済み (`verified`) | 差分 |
 | --- | ---: | ---: | ---: |
 | ELF / Intel HEX サイズ | `161,072 B` / `32,184 B` | `162,888 B` / `32,788 B` | `+1,816 B` / `+604 B` |
 | `0x0080191c` (`_mcu_hal_foc_hw_apply_pwm`) | 無検査 `PGxDC` 書込 | `bra 0x802cf0` ＋ `neop` スクラブ | `115 / 118 B` 変更 |
 | `.lean_gate` (`0x00802cf0`) | なし | `208 B` Flash 安全ゲート | `+208 B` |
 | OP 実行パス命令数 | 19 命令 | 44 命令 | `+25 命令`（200 MHz 時 約 `+125 ns`） |
-| Lean 4 バイナリ安全性検証 | **FAIL**（反例を構成的に証明） | **PASS**（全 32bit 入力・貫通ゼロ・ESM フェイルクローズ証明） | `0 sorry` |
+| Lean 4 バイナリ安全性検証 | **FAIL**（反例を構成的に証明） | **PASS**（固定ELFのPWMレジスタ終状態とESM遷移モデルのフェイルクローズ） | `0 sorry` |
 
 詳細は [docs/AK512_FOC_LAN9253_LEAN4.md](docs/AK512_FOC_LAN9253_LEAN4.md) を参照してください。実機モータ／EtherCAT バス検証は `HIL_NOT_RUN` です。
 
