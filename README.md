@@ -44,8 +44,10 @@ Microchip **LAN9253** EtherCAT Slave Controller over `SPI1` Master (`MCU_HAL`).
 A binary-level ELF patcher (`tools/foc_lean4/patch_binary_for_lean4.py`)
 transforms the compiled XC-DSC v4.00 binary directly—without recompiling C—so
 that **Lean 4.36.0** (`verification/lean4/ak512_foc_ethercat/DsPIC33AKVerify.lean`,
-`0 sorry`, standard axioms only) proves inverter safety over the exact extracted
-dsPIC33A machine words:
+`0 sorry`, standard axioms only) proves modeled PWM register postconditions for the exact extracted dsPIC33A
+machine words. The ESM fail-closed result is a separate transition-model proof.
+The table covers the pinned ELF from **before** the inverse-Clarke fix, not the
+newly linked image or physical PWM pin timing:
 
 | Metric | Normal (`ak_foc_ethercat_normal`) | Verified (`ak_foc_ethercat_verified`) | Delta |
 | --- | ---: | ---: | ---: |
@@ -53,7 +55,7 @@ dsPIC33A machine words:
 | `0x0080191c` (`_mcu_hal_foc_hw_apply_pwm`) | Unchecked `PGxDC` stores | `bra 0x802cf0` + `neop` scrub | `115 / 118 B` patched |
 | `.lean_gate` (`0x00802cf0`) | none | `208 B` Flash safety gate | `+208 B` |
 | OP-path instructions | 19 | 44 | `+25` (~125 ns @ 200 MHz) |
-| Lean 4 binary safety proof | **FAIL** (counterexample proved) | **PASS** (all 32-bit inputs, zero shoot-through, ESM fail-closed) | `0 sorry` |
+| Lean 4 binary safety proof | **FAIL** (counterexample proved) | **PASS** (PWM register postconditions for the pinned ELF; fail-closed ESM transition model) | `0 sorry` |
 
 See [docs/AK512_FOC_LAN9253_LEAN4.md](docs/AK512_FOC_LAN9253_LEAN4.md) for full
 details. Physical motor / EtherCAT HIL remains `HIL_NOT_RUN`.
