@@ -38,6 +38,16 @@ def packaged_sources() -> dict[str, str]:
         "targets/pic32cm1216mc00048/mc_normal_extender_ev15n46a_authority.json":
             "targets/pic32cm1216mc00048/mc_normal_extender_ev15n46a_authority.json",
     })
+    # Touch setup references are documentation only. The public package's BOARDS
+    # allowlist intentionally excludes native Touch firmware and vendor inputs.
+    for name in ("EVALUATION_JA.md", "PROTOCOL.md", "MTCH2120.md",
+                 "NOTICE_MICROCHIP_TOUCH_JA.md"):
+        path = "experimental/normal-port-extender/touch/" + name
+        result[path] = path
+    for path in ("targets/dspic33ck256mp508/ck_touch.md",
+                 "targets/dspic33ck256mp508/ck_mtch2120_image.md",
+                 "targets/dspic33ak512mps506/ak_touch_extender.md"):
+        result[path] = path
     for target, prefix in (("pic32cm1216mc00048", "mc"), ("dspic33ck256mp508", "ck"),
                            ("dspic33ak128mc105", "ak")):
         name = f"targets/{target}/{prefix}_normal_extender.md"

@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "target": "ak512-touch-buttons",
+  "device": "dsPIC33AK512MPS506",
+  "board": "EV17P63A",
+  "stage": 1,
+  "define": "AK_TOUCH_STAGE=1",
+  "sensor_count": 2,
+  "sensor_mask": 3,
+  "button_mask": 3,
+  "scrollers": [],
+  "touch_provider": {
+    "package": "@mchp-mcc/touch-library",
+    "version": "4.4.0",
+    "archive_sha256": "c3346ca3d101f691dc06a5b922013750b482c239d7e530f3d7a76809e3f38763",
+    "acquisition": "ITC 0x0051",
+    "key": "0x0002",
+    "scroller": "0x000b",
+    "assets": "separately acquired vendor build inputs; excluded from the public source and evaluation package; local firmware remains subject to vendor terms"
+  },
+  "toolchain": {
+    "compiler": "XC-DSC 4.00",
+    "dfp": "Microchip.dsPIC33AK-MP_DFP",
+    "version": "1.6.273"
+  },
+  "electrodes": [
+    {
+      "id": 0,
+      "role": "button0",
+      "port": "RB7",
+      "cvdan": 23,
+      "target_connector": "J100",
+      "target_pin": 50,
+      "daughterboard": "QT7",
+      "daughter_connector": "J1",
+      "daughter_pin": 4,
+      "xmask": 64,
+      "ymask": 8388608,
+      "charge_share_delay": 32,
+      "digital_gain": 1,
+      "oversampling": 16,
+      "threshold": 20
+    },
+    {
+      "id": 1,
+      "role": "button1",
+      "port": "RA2",
+      "cvdan": 2,
+      "target_connector": "J100",
+      "target_pin": 49,
+      "daughterboard": "QT7",
+      "daughter_connector": "J1",
+      "daughter_pin": 10,
+      "xmask": 64,
+      "ymask": 4,
+      "charge_share_delay": 32,
+      "digital_gain": 1,
+      "oversampling": 16,
+      "threshold": 20
+    }
+  ],
+  "shield": {
+    "port": "RB6",
+    "cvdtx": 6,
+    "target_connector": "J100",
+    "target_pin": 48,
+    "daughterboard": "QT7",
+    "daughter_connector": "J1",
+    "daughter_pin": 3,
+    "series_ohms_on_qt7": 1000,
+    "driven_shield_plus": false
+  },
+  "clocks": {
+    "cpu_hz": 8000000,
+    "standard_peripheral_hz": 4000000,
+    "timer1_prescaler": 8,
+    "tick_us": 2,
+    "pll1_source": "FRC",
+    "pll1_vco_hz": 640000000,
+    "clkgen6_source": "PLL1 VCO divider /2",
+    "clkgen6_hz": 320000000
+  },
+  "timing": {
+    "scan_period_ms": 20,
+    "acquisition_timeout_ms": 100,
+    "sample_max_age_ms": 250,
+    "output_lease_ms": 5000,
+    "max_foreground_poll_us_required": 500,
+    "vendor_startup_adc_ready_wait": "unbounded ADC5 ADRDY and ITC DRDY waits in official binary; READY low and outputs inactive until init returns"
+  },
+  "exclusive_resources": [
+    "SPI1",
+    "Timer1",
+    "SCCP1",
+    "PLL1",
+    "CLKGEN6",
+    "ADC5",
+    "ITC",
+    "ITC interrupt"
+  ],
+  "normal_adc_exposed": false,
+  "transport_pins": {
+    "SCK": {
+      "port": "RD6",
+      "rp": 55,
+      "j100": 13
+    },
+    "MOSI": {
+      "port": "RC6",
+      "rp": 39,
+      "j100": 11
+    },
+    "MISO": {
+      "port": "RC7",
+      "rp": 40,
+      "j100": 12,
+      "pps_output": 25
+    },
+    "SS": {
+      "port": "RA10",
+      "rp": 11,
+      "j100": 14
+    },
+    "READY": {
+      "port": "RD7",
+      "rp": 56,
+      "j100": 16
+    },
+    "GPIO": {
+      "port": "RC8",
+      "rp": 41,
+      "j100": 18
+    },
+    "PWM": {
+      "port": "RD2",
+      "rp": 51,
+      "j100": 38,
+      "pps_output": 39,
+      "peripheral": "SCCP1 OCM1"
+    }
+  },
+  "remaining_validation": [
+    "Untouched startup calibration and sensitivity/threshold tuning",
+    "Complete slider travel and release",
+    "Wheel full turn/wrap and release",
+    "SPI FIFO service and vendor foreground/ISR worst-case latency",
+    "Clock startup, cancellation, reset and output lease under touch load",
+    "Noise/wet response if claimed"
+  ],
+  "hil": "NOT_RUN",
+  "sources": [
+    "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU16/ProductDocuments/DataSheets/dsPIC33AK512MPS512-Family-Data-Sheet-DS70005591.pdf",
+    "https://developerhelp.microchip.com/xwiki/bin/view/applications/touch/mcc/create-touch-app-dspic33a/",
+    "https://registry.npmjs.org/@mchp-mcc/touch-library/-/touch-library-4.4.0.tgz",
+    "https://www.microchip.com/en-us/development-tool/ev17p63a",
+    "https://www.microchip.com/en-us/development-tool/atqt7-xpro",
+    "https://www.microchip.com/en-us/development-tool/atqt1-xpro"
+  ]
+}

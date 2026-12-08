@@ -2,6 +2,9 @@
 #include <string.h>
 #include "ck_normal_extender.h"
 #include "ck_platform.h"
+#if defined(CK_NATIVE_TOUCH)
+#include "ck_touch_clock.h"
+#endif
 
 #ifndef CK_NORMAL_EXTENDER_HOOK
 #define CK_NORMAL_EXTENDER_HOOK(event) ((void)(event))
@@ -56,8 +59,12 @@ static bool routes_match(const ck_normal_extender_t *image)
 
 static bool clock_matches(void)
 {
+#if defined(CK_NATIVE_TOUCH)
+    return ck_touch_clock_is_ready();
+#else
     return OSCCONbits.COSC == 0u && OSCCONbits.OSWEN == 0u &&
            CLKDIVbits.FRCDIV == 0u && CLKDIVbits.DOZEN == 0u;
+#endif
 }
 
 /* Hardware continues counting through synchronous native calls. Read upper,
@@ -80,7 +87,11 @@ bool ck_hal_platform_is_ready(void)
     return s_image != NULL && s_image->platform_ready && clock_matches() &&
            PMD2bits.CCP9MD == 0u && CCP9CON1Lbits.CCPON != 0u &&
            CCP9CON1Lbits.T32 == 1u && CCP9CON1Lbits.CLKSEL == 0u &&
+#if defined(CK_NATIVE_TOUCH)
+           CCP9CON1Lbits.TMRPS == 2u &&
+#else
            CCP9CON1Lbits.TMRPS == 1u &&
+#endif
            CCP9PRL == UINT16_MAX && CCP9PRH == UINT16_MAX && routes_match(s_image);
 }
 
@@ -217,8 +228,14 @@ static mcu_hal_status_t validate(const ck_normal_extender_board_t *b)
         b->min_ss_high_us < 2u * b->max_poll_us ||
         b->min_ss_setup_us < 2u * b->max_poll_us) return MCU_HAL_ERANGE;
     p = &b->profile;
-    if (p->capabilities & ~(PE_CAP_GPIO | PE_CAP_PWM | PE_CAP_ADC))
+    if (p->capabilities & ~(PE_CAP_GPIO | PE_CAP_PWM | PE_CAP_ADC | PE_CAP_TOUCH))
         return MCU_HAL_ENOTSUP;
+    if (((p->capabilities & PE_CAP_TOUCH) != 0u) != (b->initialize_touch != NULL))
+        return MCU_HAL_EINVAL;
+#if defined(CK_NATIVE_TOUCH)
+    /* Native acquisition owns shared ADC/PTG/DMA1..3/SCCP3..4. */
+    if (p->capabilities & PE_CAP_ADC) return MCU_HAL_ENOTSUP;
+#endif
     if (!mcu_hal_timeout_is_valid(p->lease_ticks)) return MCU_HAL_EINVAL;
     if ((p->capabilities & PE_CAP_GPIO) &&
         (p->gpio_pin != CK_GPIO_STATUS || p->gpio_config.analog ||
@@ -321,7 +338,11 @@ mcu_hal_status_t ck_normal_extender_initialize(
     CCP9PRL = UINT16_MAX;
     CCP9PRH = UINT16_MAX;
     CCP9CON1Lbits.T32 = 1u;
+#if defined(CK_NATIVE_TOUCH)
+    CCP9CON1Lbits.TMRPS = 2u; /* FP=16 MHz /16 => 1 MHz */
+#else
     CCP9CON1Lbits.TMRPS = 1u; /* FP=4 MHz /4 => 1 MHz */
+#endif
     CCP9CON1Lbits.CCPON = 1u;
     image->platform_ready = true;
     status = mcu_hal_time_bind(&time);
@@ -331,6 +352,10 @@ mcu_hal_status_t ck_normal_extender_initialize(
      * here; explicitly disable all op amps before enabling the ADC input. */
     AMPCON1L = 0u;
 #endif
+    if (board->initialize_touch != NULL) {
+        status = board->initialize_touch(&image->board.profile.touch);
+        if (status != MCU_HAL_OK) return status;
+    }
     status = board->host_session ?
         pe_init_host_session(&image->service, &image->board.profile) :
         pe_init(&image->service, &image->board.profile, session);
@@ -358,6 +383,7 @@ void ck_normal_extender_poll(ck_normal_extender_t *image)
          * a terminal fault and use direct safe callbacks before unbinding it. */
         pe_spi_transport_stop(&image->transport);
         pe_report_hardware_fault(&image->service, MCU_HAL_ESTATE);
+        if (image->board.profile.touch) mcu_hal_touch_unbind(image->board.profile.touch);
         image->platform_ready = false;
         mcu_hal_time_unbind();
         return;

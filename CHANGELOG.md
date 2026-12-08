@@ -4,6 +4,36 @@ Project versions follow Semantic Versioning. During the 0.x Development Preview,
 interfaces may change between minor releases; changes and migration notes are
 recorded here. Published releases are created only from an approved snapshot.
 
+## [Unreleased] - 2026-12-08
+
+### Added
+
+- Peripheral Fabric: portable bounded ISO-TP CAN FD transport, unchanged-TC18
+  integration harnesses, real MCC-header mock and independent Linux virtual CAN peer.
+- Virtual EEPROM model fixture, integer ultrasonic ToF reference, and per-core,
+  RAM and traffic resource screening with explicit unknown/unmeasured states.
+- Original CK/AK512 Touch adapters, button/slider/wheel profiles, external
+  MTCH2120 integration, host regressions and separate vendor acquisition guidance.
+- Linux/Windows public replay CI using pinned external sources; no vendor payloads
+  or private repository access are required by the source distribution.
+
+### Changed
+
+- Rewrote English and Japanese READMEs around current capabilities, usable entry
+  points and evidence boundaries; public I/O/transport branding is Peripheral Fabric.
+- Updated documentation navigation, provenance and support scope. Archived Lean
+  proof inputs and current corrected firmware are explicitly distinguished.
+- Retained existing public compiler download verification, notices, migration
+  privacy behavior and Q35 R3 negative results.
+
+### Limits
+
+- The new CAN transport has no exact-device image or physical CAN validation.
+- Touch source/host checks do not qualify sensing, calibration or hardware timing;
+  vendor dependencies and linked firmware retain their own distribution conditions.
+- ToF and resource references establish no measured target speedup or RAM reduction.
+- All physical hardware validation remains `HIL_NOT_RUN`.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

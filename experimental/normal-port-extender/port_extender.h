@@ -10,12 +10,14 @@
 #include "mcu_hal/adc.h"
 #include "mcu_hal/gpio.h"
 #include "mcu_hal/pwm.h"
+#include "mcu_hal/touch.h"
 
 #define PE_FRAME_SIZE 48u
 #define PE_VERSION 1u
 #define PE_CAP_GPIO UINT32_C(1)
 #define PE_CAP_PWM UINT32_C(2)
 #define PE_CAP_ADC UINT32_C(4)
+#define PE_CAP_TOUCH UINT32_C(8)
 #define PE_FLAG_ARMED 1u
 #define PE_FLAG_FAULT 2u
 #define PE_FLAG_SAFE_CONFIRMED 4u
@@ -25,13 +27,14 @@ typedef enum {
     PE_HELLO = 0, PE_STATUS = 1, PE_ARM = 2, PE_DISARM = 3,
     PE_KEEPALIVE = 4, PE_GPIO_WRITE = 5, PE_GPIO_READ = 6,
     PE_PWM_DUTY = 7, PE_PWM_START = 8, PE_PWM_STOP = 9, PE_ADC_READ = 10,
-    PE_SESSION = 11
+    PE_SESSION = 11, PE_TOUCH_CAPS = 12, PE_TOUCH_SAMPLE = 13,
+    PE_TOUCH_MASKS = 14, PE_TOUCH_SCROLLER = 15, PE_TOUCH_RAW = 16
 } pe_opcode_t;
 
 typedef enum {
     PE_OK = 0, PE_BAD_FRAME, PE_BAD_SESSION, PE_BUSY, PE_BAD_SEQUENCE,
     PE_NOT_ARMED, PE_UNSUPPORTED, PE_RANGE, PE_HAL_ERROR, PE_EXPIRED,
-    PE_FAULTED, PE_NOT_INITIALIZED
+    PE_FAULTED, PE_NOT_INITIALIZED, PE_TOUCH_STALE
 } pe_status_t;
 
 typedef enum { PE_IDLE = 0, PE_ACCEPTED, PE_APPLIED, PE_FAILED } pe_phase_t;
@@ -51,6 +54,9 @@ typedef struct {
     uint8_t adc_instance, adc_channel;
     uint16_t adc_full_scale;
     mcu_hal_adc_config_t adc_config;
+    /* Borrowed initialized provider; lifetime exceeds this service. Touch owns
+     * its acquisition resources. Board must exclude conflicting native ADC etc. */
+    mcu_hal_touch_t *touch;
 } pe_profile_t;
 
 typedef struct {
@@ -70,6 +76,8 @@ typedef struct {
     bool initialized, armed, faulted, safe_confirmed, pending;
     bool gpio_ready, pwm_ready, adc_ready;
     bool host_session;
+    bool touch_latched;
+    mcu_hal_touch_snapshot_t touch_snapshot;
     uint8_t last_request[PE_FRAME_SIZE];
     uint8_t next_reply[PE_FRAME_SIZE];
     pe_result_t result;
@@ -100,6 +108,9 @@ mcu_hal_status_t pe_init_host_session(pe_t *pe, const pe_profile_t *profile);
  * their native deadlines; this is not an independent hardware safety watchdog.
  */
 void pe_service(pe_t *pe);
+/* Progress an input provider even with no commands and while CS is selected.
+ * Each provider step must fit the board's measured/bench polling budget. */
+void pe_service_inputs(pe_t *pe);
 /* Exact-target clock/resource guard. This does not wait on the broken clock;
  * native safe callbacks must themselves terminate when the timebase is lost. */
 void pe_report_hardware_fault(pe_t *pe, mcu_hal_status_t cause);

@@ -9,7 +9,7 @@
 
 Status: **experimental service plus three actual, separate SPI-slave image
 implementations**: PIC32CM1216MC00048, dsPIC33CK256MP508 and dsPIC33AK128MC105.
-These remain separate from the Q35 endpoint images. They consume
+These remain separate from the Q35 I/O service images. They consume
 OpenPeripheralCore's GPIO, PWM, ADC and time contracts. No stabilized generic Extender HAL API is introduced.
 
 The `mc`, `ck` and `ak` generic images retain unresolved providers. Concrete
@@ -93,13 +93,13 @@ cannot guarantee a safe pin if its HAL call fails, power is lost or execution
 stalls. Real safety-critical use needs an independently reviewed interlock/WDT
 and measured worst-case timing.
 
-## SPI endpoint boundary
+## SPI service boundary
 
 `pe_spi_transport.[ch]` implements a serialized, owner-task polling transport.
 Each exact-target directory contains a real slave register driver, dedicated
 image main and an unbound-by-default board provider. Native `mcu_hal_spi_*`
 remains the separate synchronous **master** API and is not used as a slave
-interface. No SPI ISR/DMA or UART endpoint is implied. MC's SysTick ISR only
+interface. No SPI ISR/DMA or UART service is implied. MC's SysTick ISR only
 advances monotonic time; CK/AK use independently progressing hardware timers.
 
 A separately reviewed **READY output** goes low before owner work/recovery and
@@ -192,7 +192,7 @@ all later SESSION requests are rejected and cannot reset sequence state.
 | 4 | 1 | Command/protocol status |
 | 5 | 1 | Phase: 0 idle, 1 accepted, 2 applied, 3 failed |
 | 6 | 1 | Bit0 armed, bit1 fault-latched, bit2 HAL-safe-confirmed, bit3 needs host SESSION |
-| 7 | 1 | Current endpoint health, separate from historical command status |
+| 7 | 1 | Current service health, separate from historical command status |
 | 8 | 4 | Current session |
 | 12 | 4 | Result sequence |
 | 16 | 4 | Last accepted sequence |
@@ -312,3 +312,20 @@ lease expiry. Three exact-register driver models test each separate composition.
 Exact slave compile/link is reported by the dedicated per-target build evidence,
 never inferred from existing HAL workflow success. Physical SPI electrical
 behavior, IRQ/DMA timing, safe-output waveforms and HIL remain **NOT_RUN**.
+
+## Touch services in Peripheral Fabric
+
+The same 48-byte service now exposes coherent Touch capabilities and snapshots.
+Buttons, sliders and wheels report validity, calibration, faults and generation;
+stale input is not reported as a valid release. Touch reads do not arm outputs or
+renew their output lease. See the [Touch protocol](touch/PROTOCOL.md).
+
+- [CK / AK native Touch and MTCH2120 evaluation](touch/EVALUATION_JA.md)
+- [Independent MTCH2120 driver](touch/MTCH2120.md)
+- [External vendor inputs and licenses](touch/NOTICE_MICROCHIP_TOUCH_JA.md)
+
+These are experimental source profiles. Native CK/AK acquisition uses separately
+obtained Microchip Touch 4.4.0; its binaries, headers and templates are not bundled.
+The public three-board GPIO/PWM/ADC evaluation pack remains separate. Touch builds
+are local outputs; exact vendor execution, sensing and physical HIL need their
+own evidence. MC105/MC106 and PIC32CM profiles do not gain native Touch support.

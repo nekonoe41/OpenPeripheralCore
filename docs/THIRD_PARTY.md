@@ -55,6 +55,39 @@ responsible for the licenses of their original source and any SDKs they use.
 
 ## External build dependencies
 
+### Peripheral Fabric TC18 and MCC fixtures
+
+The portable CAN transport, port adapters and test harnesses are independently
+written project source. Integration tests read the following external snapshots
+without modifying or redistributing their source:
+
+| External input | Pinned revision | Use |
+| --- | --- | --- |
+| [Microchip TC18 RCP simulator](https://github.com/MicrochipTech/tc18-rcp-simulator/tree/9995c9526a13ea3bb8559a85e3de598a7201f800) | `9995c9526a13ea3bb8559a85e3de598a7201f800` | Existing client/server/codec and EEPROM model |
+| [dsPIC33CK Curiosity CAN FD example](https://github.com/microchip-pic-avr-examples/dspic33ck-curiosity-canfd/tree/06a7943e1c114f5853f7eab8d959fb4bbb57c98f) | `06a7943e1c114f5853f7eab8d959fb4bbb57c98f` | Two real MCC CAN interface headers for a host mock |
+
+The [TC18 manifest](../experimental/peripheral-fabric/targets/tc18_rcp/source_manifest.json)
+and [MCC runner](../experimental/peripheral-fabric/targets/dspic_can/check_host.py)
+pin the exact bytes used. Those upstream licenses remain applicable to separately
+acquired dependencies. The Linux ISO-TP driver is an independent operating-system
+peer; its implementation is not bundled. Upstream filenames and API symbols in
+manifests remain unchanged for compatibility and provenance.
+
+### Native Touch acquisition inputs
+
+The public Touch contracts, adapters, configuration helpers and host doubles are
+independently written source. Native CK/AK512 acquisition uses separately acquired
+Microchip Touch **4.4.0** archives, selected headers and templates, subject to
+their vendor terms. No vendor Touch library, header/template payload or generated
+firmware is included in this source snapshot. The public evaluation packer does
+not add native Touch firmware to its ordinary-I/O image set.
+
+The [Touch notice](../experimental/normal-port-extender/touch/NOTICE_MICROCHIP_TOUCH_JA.md)
+and pinned acquisition helper define the dependency boundary. The project license
+does not relicense vendor inputs or determine distribution rights for linked firmware.
+
+### Compilers and device packs
+
 Vendor compilers, complete device packs, optional SDKs, and tools are installed
 separately. They retain their respective terms. Their downloaded archives,
 toolchain trees, and generated binaries are not bundled in this source snapshot.

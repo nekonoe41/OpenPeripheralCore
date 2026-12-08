@@ -89,6 +89,6 @@ that the complete hardware protocol engine fits or operates on the device.
 - The exact-device boundary code is under
   `targets/pic18f56q35/experimental/`.
 
-The managed Port Extender and the hardware-only SPI/DMA endpoint have different
+The managed Port Extender and the hardware-only SPI/DMA mailbox have different
 runtime and framing guarantees. Their measurements must not be used as evidence
 that this R3 design has passed its remaining gates.

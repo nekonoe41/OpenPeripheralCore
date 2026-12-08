@@ -33,6 +33,11 @@ typedef struct {
      * No default implementation is supplied and no flash is written here.
      */
     mcu_hal_status_t (*next_session)(uint32_t *session);
+    /* Optional input provider, after clock/monotonic binding and before pe_init.
+     * Required only with PE_CAP_TOUCH; must bind a real initialized provider.
+     * On failure no SPI/READY is enabled. No callback may take SPI ownership.
+     */
+    mcu_hal_status_t (*initialize_touch)(mcu_hal_touch_t **touch);
 } ck_normal_extender_board_t;
 
 typedef struct {

@@ -55,6 +55,14 @@ mcu_hal_status_t pe_spi_transport_init(pe_spi_transport_t *t, pe_t *service,
     return prepare(t);
 }
 
+static void service_inputs(pe_spi_transport_t *t)
+{
+    bool armed = t->service->armed;
+    pe_service_inputs(t->service);
+    if (armed && !t->service->armed && (t->selected || t->hw.selected(t->hw.context)))
+        t->invalid = true;
+}
+
 void pe_spi_transport_poll(pe_spi_transport_t *t)
 {
     bool selected;
@@ -80,6 +88,7 @@ void pe_spi_transport_poll(pe_spi_transport_t *t)
         }
     }
     if (!t->ready && !t->selected) {
+        service_inputs(t);
         if (!selected) (void)prepare(t);
         return;
     }
@@ -127,6 +136,11 @@ void pe_spi_transport_poll(pe_spi_transport_t *t)
         pe_spi_submit_frame(t->service, NULL, 0);
         (void)prepare(t);
     }
+    /* Bounded input acquisition continues without host commands and during a
+     * long CS frame. Drain/preload SPI first. A target must budget this provider
+     * step (including vendor foreground processing) against max_poll_us.
+     */
+    service_inputs(t);
 }
 
 bool pe_spi_transport_ready(const pe_spi_transport_t *t)

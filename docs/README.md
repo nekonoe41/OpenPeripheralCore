@@ -16,6 +16,11 @@ experimental limitations.
 | Assess a project offline | [English guide](MIGRATION_ACCELERATOR.md), [日本語](MIGRATION_ACCELERATOR.ja.md) |
 | Investigate CPU-less operation | [Q35 research overview](../experimental/q35-cpu-less/README.md), [日本語](../experimental/q35-cpu-less/README.ja.md) |
 | Explore GPIO/PWM/ADC extension | [Normal Port Extender](../experimental/normal-port-extender/README.md), [日本語スタートガイド](../experimental/normal-port-extender/START_HERE_JA.md) |
+| Add Touch services | [CK/AK512 buttons, sliders and wheels](../experimental/normal-port-extender/touch/EVALUATION_JA.md), [MTCH2120](../experimental/normal-port-extender/touch/MTCH2120.md) |
+| Carry RCP over CAN FD | [Peripheral Fabric](../experimental/peripheral-fabric/README.md), [integration contract](../experimental/peripheral-fabric/docs/RCP_OVER_CAN_FD.md) |
+| Simulate or process sensor data | [Virtual EEPROM](../experimental/virtual-device/README.md), [ToF correlation](../experimental/ultrasonic-tof/README.md) |
+| Screen cycles, RAM and traffic | [Peripheral Fabric resource analysis](PERIPHERAL_FABRIC_RESOURCES.md) |
+| Study control and formal methods | [AK512 FOC, LAN9253 and archived Lean proof scope](AK512_FOC_LAN9253_LEAN4.md) |
 | Review a source release | [Publication](PUBLICATION.md), [third-party provenance](THIRD_PARTY.md), [changelog](../CHANGELOG.md) |
 
 ## Migration contracts and examples

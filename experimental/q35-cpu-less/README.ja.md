@@ -85,6 +85,6 @@ exact-device コンパイルの境界確認には
   superseded の一覧は履歴情報であり、旧入力ファイルは今回の Snapshot には含みません。
 - 対象デバイスの統合境界コードは `targets/pic18f56q35/experimental/` にあります。
 
-managed Port Extender と hardware-only SPI／DMA endpoint では、CPU の動作や
+managed Port Extender と hardware-only SPI／DMA mailbox では、CPU の動作や
 フレーム検証の保証が異なります。それらの測定結果で R3 の未達ゲートを合格にすることは
 できません。

@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "device": "MTCH2120",
+  "reviewed_on": "2026-10-03",
+  "implementation": "Independent C99 host driver; no vendor library source copied",
+  "source": {
+    "document": "DS40002613E",
+    "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/MTCH2120-12CH-CapacitiveTouchControl-DataSheet-DS40002613.pdf",
+    "sha256": "e10ba2a7cd8bc75454fde4328dd532e0bae8d51b5db63e806e28746e0996c064"
+  },
+  "identity": {
+    "device_id": "0x0b",
+    "reviewed_firmware": "0x10",
+    "unknown_firmware_policy": "Reject pending authority review",
+    "sections": ["4.2.2", "4.2.3", "4.2.4"]
+  },
+  "bus": {
+    "addresses_7bit": ["0x20", "0x21"],
+    "speeds_hz": [100000, 400000],
+    "register_address_bits": 16,
+    "register_address_order": "MSB first",
+    "register_value_order": "LSB at lower address",
+    "read": "address write, repeated START, read, final NACK, STOP",
+    "write": "address and data, STOP before next register write",
+    "sections": ["3.14.1.1", "3.14.2 Figure 3-5", "3.14.3", "4.2.1"]
+  },
+  "registers": {
+    "DEVID": {"address": "0x0000", "bytes": 1},
+    "VER": {"address": "0x0001", "bytes": 1},
+    "DFT": {"address": "0x0002", "bytes": 3, "button_mask": "0x000001"},
+    "CRC": {"address": "0x0005", "bytes": 2, "use": "Observed only"},
+    "DEVSTA": {"address": "0x0100", "bytes": 2, "error_mask": "0x0700"},
+    "BTNSTA": {"address": "0x0102", "bytes": 2},
+    "SIGNAL": {"address": "0x0200", "stride": 2, "bytes": 2},
+    "REFERENCE": {"address": "0x0300", "stride": 2, "bytes": 2},
+    "SENSTATE": {"address": "0x0400", "stride": 1, "bytes": 1},
+    "SENCTRL": {"address": "0x0e00", "stride": 1, "bytes": 1, "enable_mask": "0x01", "calibrate_mask": "0x02", "suspend_mask": "0x04"},
+    "THRESHOLD": {"address": "0x1200", "stride": 1, "bytes": 1},
+    "MP": {"address": "0x1600", "bytes": 1, "range": [0, 250]},
+    "DI": {"address": "0x1607", "bytes": 1},
+    "DEVCTRL": {"address": "0x1f00", "bytes": 2, "easy_tune_mask": "0x0100", "low_power_mask": "0x0002", "dedicated_shield_mask": "0x0008", "command_mask": "0x3801"},
+    "GPIO_PIN": {"address": "0x2100", "bytes": 2},
+    "GPIO_DIR": {"address": "0x2108", "bytes": 2, "implemented": false, "reason": "Direction polarity differs between sections 3.10 and 4.2.24.2"}
+  },
+  "physical_electrodes": 12,
+  "lumped_virtual_buttons": 4,
+  "implemented_virtual_buttons": 0,
+  "native_capabilities_implemented": ["buttons", "raw_diagnostics"],
+  "native_slider": false,
+  "native_wheel": false,
+  "raw_atomic_scan_guarantee": false,
+  "configuration_policy": {
+    "runtime": ["Easy Tune", "measurement period", "detect integration", "selected thresholds with Easy Tune disabled"],
+    "verification": "Read back every write",
+    "nvm_save": false,
+    "software_reset": false,
+    "role_changes": false,
+    "gpio_writes": false,
+    "easy_tune_disable": "Reject on-to-off before writes: section 3.8.1 requires all-button calibration",
+    "topology_changes_require": "Separate reviewed save/reset provisioning; sections 4.1 and 3.11",
+    "crc_algorithm": {"polynomial": "0x1021", "initial": "0xffff", "implemented": false}
+  },
+  "errata": [
+    {"section": "13.1", "firmware": "0x10", "subject": "CRC computation with dynamic GPIO inputs", "handling": "No CRC validation; flag possible exposure for any enabled GPIO"},
+    {"section": "13.2", "firmware": "0x10", "subject": "Low-power wake with REBURST_NONE", "handling": "Reject low-power operating configuration"}
+  ],
+  "document_conflicts": [
+    {"sections": ["3.10", "4.2.24.2"], "subject": "Opposite GPIO direction polarity", "handling": "No direction writes or polarity-derived CRC safety claims"},
+    {"section": "4.2.10", "subject": "0x85 prose says no touch while bit7 note identifies in-detect", "handling": "Use BTNSTA for published buttons; bit7 only for consistency check"}
+  ],
+  "timing": {
+    "section": "7.5",
+    "initialization_typical_ms": 250,
+    "software_reset_typical_ms": 250,
+    "save_typical_ms": 1300,
+    "typical_is_not_maximum": true,
+    "gpio_update_max_ms_from_section_3_10": 2
+  },
+  "official_evaluation_kit": {
+    "part": "EV64Z42A",
+    "url": "https://www.microchip.com/en-us/development-tool/EV64Z42A",
+    "guide": "DS50003775B",
+    "guide_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/UserGuides/MTCH2120-EvaluationKit-UserGuide-DS50003775.pdf",
+    "schematic_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/TXFG/ProductDocuments/BoardDesignFiles/MTCH2120-Evaluation-Kit-Schematics.PDF",
+    "schematic_sha256": "60d600bd1821877105fd7b520e091fb78292cb6c3af3495cb813ebd37f934266",
+    "schematic_identity": "SCH02-01153 Rev2; PCB04-12218 Rev2; 2024-10-22; visually reviewed sheets2/3",
+    "host_according_to_guide": "SAMD21E18A",
+    "electrodes": "12 varied button electrodes",
+    "external_host_section": "3.2",
+    "external_host_header": "J6; guide requires board rework",
+    "j6_pins": {"1": "VDD_EXT_HOST", "2": "EXT_I2C_SCL", "3": "EXT_I2C_SDA", "4": "EXT_INTR", "5": "EXT_CLIENT_RESET", "6": "GPIO12", "7": "GND"},
+    "ck_connections": {"SCL": "J1-15 RB8", "SDA": "J1-24 RB9", "3V3": "J1-2 reference only", "GND": "J2-49 or J2-50"},
+    "open_internal_host_links": ["J17", "J16", "J15", "J13", "J12"],
+    "external_host_select": "Bridge corresponding J3/J4 pins1..5",
+    "usb_3v3_jumpers": {"J7": "1-2", "J8": "2-3", "J10": "1-2", "J11": "2-3 grounded shield"},
+    "external_pullups": "4.7k from each J6-2 and J6-3 to J6-1; 10k from reset J6-5 to J6-1",
+    "unused_gpio12": "10k from J6-6 to J6-7",
+    "onboard_pullups": "R23/R24 4.7k to VDD_MCU on MTCH side; R9/R10 internal-host pullups isolated by J16/J15",
+    "default_address": "R20 100k to GND and R21 unmounted => ADD_SEL low => 0x20",
+    "external_electrode_section": "3.3",
+    "external_electrode_header": "J9; disconnect R27-R38 onboard electrodes",
+    "slider_wheel_compatibility": "Not established"
+  },
+  "validation": {
+    "host_mock": "PASS",
+    "address_undefined_sanitizers": "PASS; leak sanitizer disabled due traced runner",
+    "exact_target_binding": "Separate dsPIC33CK256MP508 DM330030 default I2C1, host/register tested and exact compiler/DFP compile-link only",
+    "physical_hil": "NOT_RUN"
+  }
+}

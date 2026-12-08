@@ -70,3 +70,10 @@ sequenceを増やして送信せず、端子状態を測定してからresetし�
 ボード型番・revision、HEX SHA-256、programmerのProgram／Verifyログ、配線、
 READY／CS／SCK／GPIO／PWMの波形、ADC基準と測定値、session／lease／reset時の
 挙動を記録します。Hostテストやコンパイルの成功は、この実機記録を代替しません。
+
+## Touch を追加して評価する場合
+
+[CK / AK の内蔵 Touch と外付け MTCH2120 の評価手順](touch/EVALUATION_JA.md)を使います。
+内蔵 Touch は別途取得する Microchip Touch 4.4.0 の利用条件を確認し、対応 MCU 専用に
+ローカルビルドします。公開ソースと通常 3 構成の評価パックに Touch のベンダー資産や
+完成バイナリは含めません。各プロファイルの取得資源・配線・期限を混在させないでください。

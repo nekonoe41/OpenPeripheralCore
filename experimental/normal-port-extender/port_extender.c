@@ -133,7 +133,7 @@ static bool check_time(pe_t *pe, mcu_hal_tick_t *now)
 
 static bool profile_valid(const pe_profile_t *p)
 {
-    if ((p->capabilities & ~(PE_CAP_GPIO | PE_CAP_PWM | PE_CAP_ADC)) ||
+    if ((p->capabilities & ~(PE_CAP_GPIO | PE_CAP_PWM | PE_CAP_ADC | PE_CAP_TOUCH)) ||
         !mcu_hal_timeout_is_valid(p->lease_ticks)) return false;
     if ((p->capabilities & PE_CAP_GPIO) &&
         (p->gpio_config.analog ||
@@ -150,6 +150,10 @@ static bool profile_valid(const pe_profile_t *p)
         (!p->adc_full_scale || !p->adc_config.reference_uv ||
          !mcu_hal_timeout_is_valid(p->adc_config.timeout_ticks) ||
          p->adc_config.timeout_ticks >= p->lease_ticks)) return false;
+    if (p->capabilities & PE_CAP_TOUCH) {
+        mcu_hal_touch_caps_t caps;
+        if (mcu_hal_touch_capabilities(p->touch, &caps) != MCU_HAL_OK) return false;
+    } else if (p->touch) return false;
     return true;
 }
 
@@ -213,7 +217,21 @@ mcu_hal_status_t pe_init_host_session(pe_t *pe, const pe_profile_t *profile)
 static pe_status_t validate_command(const pe_t *pe, uint8_t op, uint32_t arg)
 {
     uint32_t cap = 0;
-    if (op < PE_ARM || op > PE_ADC_READ) return PE_UNSUPPORTED;
+    if (op < PE_ARM || op > PE_TOUCH_RAW || op == PE_SESSION) return PE_UNSUPPORTED;
+    if (op >= PE_TOUCH_CAPS) {
+        mcu_hal_touch_caps_t caps;
+        if (!(pe->profile.capabilities & PE_CAP_TOUCH)) return PE_UNSUPPORTED;
+        if (mcu_hal_touch_capabilities(pe->profile.touch, &caps) != MCU_HAL_OK)
+            return PE_UNSUPPORTED;
+        if ((op == PE_TOUCH_CAPS && arg > caps.scroller_count) ||
+            ((op == PE_TOUCH_SAMPLE || op == PE_TOUCH_MASKS) && arg) ||
+            (op == PE_TOUCH_SCROLLER && arg >= caps.scroller_count) ||
+            (op == PE_TOUCH_RAW && (arg >= MCU_HAL_TOUCH_MAX_SENSORS ||
+             !(caps.sensor_mask & (UINT32_C(1) << arg))))) return PE_RANGE;
+        if (op == PE_TOUCH_RAW && !(caps.features & MCU_HAL_TOUCH_CAP_RAW))
+            return PE_UNSUPPORTED;
+        return PE_OK;
+    }
     if ((op == PE_GPIO_WRITE && arg > 1u) ||
         (op == PE_PWM_DUTY && arg > MCU_HAL_PWM_DUTY_SCALE_PPM) ||
         (op != PE_GPIO_WRITE && op != PE_PWM_DUTY && arg != 0u)) return PE_RANGE;
@@ -310,6 +328,15 @@ void pe_spi_submit_frame(pe_t *pe, const uint8_t *p, size_t length)
     encode(pe, &pe->result);
 }
 
+void pe_service_inputs(pe_t *pe)
+{
+    mcu_hal_tick_t now;
+    if (!pe || !pe->initialized || !(pe->profile.capabilities & PE_CAP_TOUCH)) return;
+    if (!check_time(pe, &now)) return;
+    (void)mcu_hal_touch_service(pe->profile.touch);
+    (void)check_time(pe, &now);
+}
+
 void pe_service(pe_t *pe)
 {
     mcu_hal_tick_t now;
@@ -323,6 +350,14 @@ void pe_service(pe_t *pe)
     mcu_hal_tick_t old_activity;
     if (!pe || !pe->initialized) return;
     if (!check_time(pe, &now)) return;
+    /* Touch is input-only and has its own health. A failed acquisition never
+     * turns a previous detection into a fresh key release. Keep output lease
+     * enforcement running even when this provider has no data or fails.
+     */
+    if (pe->profile.capabilities & PE_CAP_TOUCH) {
+        (void)mcu_hal_touch_service(pe->profile.touch);
+        if (!check_time(pe, &now)) return;
+    }
     if (!pe->pending) return;
     was_armed = pe->armed; old_activity = pe->activity;
     op = pe->result.opcode; arg = pe_read_u32(pe->last_request + 16);
@@ -366,7 +401,71 @@ void pe_service(pe_t *pe)
             pe->result.data[2] = pe->profile.adc_config.reference_uv;
         }
         break;
+    case PE_TOUCH_CAPS: {
+        mcu_hal_touch_caps_t caps;
+        status = mcu_hal_touch_capabilities(pe->profile.touch, &caps);
+        if (status != MCU_HAL_OK) break;
+        if (!arg) {
+            pe->result.data[0] = caps.features; pe->result.data[1] = caps.sensor_mask;
+            pe->result.data[2] = caps.button_mask; pe->result.data[3] = caps.scroller_count;
+        } else {
+            const mcu_hal_touch_scroller_cap_t *c = &caps.scrollers[arg - 1u];
+            pe->result.data[0] = arg - 1u; pe->result.data[1] = c->kind;
+            pe->result.data[2] = c->sensor_mask; pe->result.data[3] = c->position_bits;
+        }
+        break;
+    }
+    case PE_TOUCH_SAMPLE:
+        pe->touch_latched = false;
+        status = mcu_hal_touch_read(pe->profile.touch, &pe->touch_snapshot);
+        if (status == MCU_HAL_OK) {
+            pe->touch_latched = true;
+            pe->result.data[0] = pe->touch_snapshot.generation;
+            pe->result.data[1] = pe->touch_snapshot.frame.buttons;
+            pe->result.data[2] = pe->touch_snapshot.frame.valid_sensors;
+            pe->result.data[3] = pe->touch_snapshot.published_at;
+        }
+        break;
+    case PE_TOUCH_MASKS:
+    case PE_TOUCH_SCROLLER:
+    case PE_TOUCH_RAW:
+        /* Detail queries intentionally inspect the last latched sample, even
+         * if a newer live acquisition completed. They never mean "current".
+         * generation + published_at in SAMPLE identify that immutable group.
+         */
+        if (!pe->touch_latched) { status = MCU_HAL_EBUSY; break; }
+        pe->result.data[0] = pe->touch_snapshot.generation;
+        if (op == PE_TOUCH_MASKS) {
+            pe->result.data[1] = pe->touch_snapshot.frame.valid_sensors;
+            pe->result.data[2] = pe->touch_snapshot.frame.calibrating_sensors;
+            pe->result.data[3] = pe->touch_snapshot.frame.fault_sensors;
+        } else if (op == PE_TOUCH_SCROLLER) {
+            const mcu_hal_touch_scroller_t *s = &pe->touch_snapshot.frame.scrollers[arg];
+            pe->result.data[1] = arg;
+            pe->result.data[2] = (s->valid ? 1u : 0u) | (s->detected ? 2u : 0u);
+            pe->result.data[3] = s->position;
+        } else {
+            if (!(pe->touch_snapshot.frame.valid_sensors & (UINT32_C(1) << arg))) {
+                status = MCU_HAL_EBUSY; break;
+            }
+            pe->result.data[1] = arg;
+            pe->result.data[2] = pe->touch_snapshot.frame.signal[arg];
+            pe->result.data[3] = pe->touch_snapshot.frame.reference[arg];
+        }
+        break;
     default: status = MCU_HAL_ENOTSUP; break;
+    }
+    if (status != MCU_HAL_OK && op >= PE_TOUCH_CAPS) {
+        pe->pending = false;
+        pe->result.phase = PE_FAILED;
+        pe->result.status = status == MCU_HAL_EBUSY ? PE_BUSY :
+            (status == MCU_HAL_ETIMEOUT ? PE_TOUCH_STALE : PE_HAL_ERROR);
+        pe->result.hal_status = status;
+        memset(pe->result.data, 0, sizeof(pe->result.data));
+        /* Touch failure is diagnostic; it does not arm/renew/change outputs. */
+        (void)check_time(pe, &now);
+        encode(pe, &pe->result);
+        return;
     }
     if (status != MCU_HAL_OK) {
         pe->faulted = true;

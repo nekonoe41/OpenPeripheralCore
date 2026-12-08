@@ -14,10 +14,11 @@ import zlib
 FRAME_SIZE = 48
 OPCODES = {"hello": 0, "status": 1, "arm": 2, "disarm": 3, "keepalive": 4,
            "gpio-write": 5, "gpio-read": 6, "pwm-duty": 7, "pwm-start": 8,
-           "pwm-stop": 9, "adc-read": 10, "session": 11}
+           "pwm-stop": 9, "adc-read": 10, "session": 11, "touch-caps": 12,
+           "touch-sample": 13, "touch-masks": 14, "touch-scroller": 15, "touch-raw": 16}
 STATUSES = ("ok", "bad-frame", "bad-session", "busy", "bad-sequence",
             "not-armed", "unsupported", "range", "hal-error", "expired",
-            "faulted", "not-initialized")
+            "faulted", "not-initialized", "touch-stale")
 PHASES = ("idle", "accepted", "applied", "failed")
 
 
@@ -39,7 +40,13 @@ def request(opcode: str, session: int = 0, sequence: int = 0, arg: int = 0) -> b
         raise ValueError("GPIO value must be 0 or 1")
     if opcode == "pwm-duty" and arg > 1000000:
         raise ValueError("PWM duty must be 0..1000000 ppm")
-    if opcode not in ("gpio-write", "pwm-duty") and arg:
+    if opcode == "touch-caps" and arg > 4:
+        raise ValueError("touch capabilities page must be 0..4")
+    if opcode == "touch-scroller" and arg > 3:
+        raise ValueError("touch scroller index must be 0..3")
+    if opcode == "touch-raw" and arg > 31:
+        raise ValueError("touch sensor index must be 0..31")
+    if opcode not in ("gpio-write", "pwm-duty", "touch-caps", "touch-scroller", "touch-raw") and arg:
         raise ValueError("this command has no argument")
     frame = bytearray(FRAME_SIZE)
     frame[:4] = b"PE\x01" + bytes([OPCODES[opcode]])
@@ -70,7 +77,7 @@ def reply(frame: bytes) -> dict[str, object]:
     }
     if opcode == OPCODES["hello"] and status == 0 and phase == 0:
         result["discovery"] = {"gpio": bool(data[0] & 1), "pwm": bool(data[0] & 2),
-                               "adc": bool(data[0] & 4), "lease_ticks": data[1],
+                               "adc": bool(data[0] & 4), "touch": bool(data[0] & 8), "lease_ticks": data[1],
                                "tick_resolution_us": data[2], "adc_full_scale": data[3]}
     return result
 

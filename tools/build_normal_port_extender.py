@@ -16,6 +16,8 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 import mcu
+import configure_ck_touch
+import prepare_touch_vendor
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {
@@ -46,6 +48,78 @@ TARGETS["ck-eval"] = {**TARGETS["ck"],
 TARGETS["ak106"] = {**TARGETS["ak"], "device": "33AK128MC106",
     "directory": "dspic33ak128mc106", "linker": "p33AK128MC106.gld",
     "board": "EV74H48A + EV02G02A"}
+
+
+TARGETS["ck-mtch2120"] = {**TARGETS["ck-eval"], "board": "DM330030 + EV64Z42A",
+    "defines": ["CK_NORMAL_EXTENDER_DM330030", "CK_MTCH2120_TOUCH"],
+    "sources": ["ck_config_bits.c", "ck_normal_extender_hal.c", "ck_pwm.c",
+                "ck_normal_extender.c", "ck_mtch2120_i2c.c", "ck_mtch2120_board.c",
+                "ck_mtch2120_main.c"],
+    "extra_sources": ["experimental/normal-port-extender/touch/mtch2120.c",
+                      "experimental/normal-port-extender/touch/pe_mtch2120.c"]}
+for stage_number, stage in enumerate(("buttons", "slider", "wheel"), 1):
+    TARGETS[f"ck-touch-{stage}"] = {**TARGETS["ck"],
+        "board": "DM330030 + ATQT7-XPRO + ATQT1-XPRO SC wheel",
+        "defines": ["CK_NORMAL_EXTENDER_DM330030", "CK_NATIVE_TOUCH"],
+        "touch_stage": stage, "touch_family": "ck",
+        "sources": ["ck_config_bits.c", "ck_normal_extender_hal.c", "ck_pwm.c",
+                    "ck_normal_extender.c", "ck_touch_clock.c", "ck_touch_provider.c",
+                    "ck_touch_board.c", "ck_touch_main.c"]}
+    TARGETS[f"ak512-touch-{stage}"] = {
+        "device": "33AK512MPS506", "directory": "dspic33ak512mps506",
+        "pack": "Microchip.dsPIC33AK-MP_DFP", "version": "1.6.273", "compiler": "4.00",
+        "dfp_env": "DSPIC33AK_MP_DFP_ROOT", "linker": "p33AK512MPS506.gld",
+        "board": "EV17P63A + ATQT7-XPRO + ATQT1-XPRO SC wheel",
+        "defines": [f"AK_TOUCH_STAGE={stage_number}"],
+        "touch_stage": stage, "touch_family": "ak",
+        "sources": ["ak_config_bits.c", "ak_touch_extender.c", "ak_touch_extender_hal.c",
+                    "ak_touch_extender_board.c", "ak_touch_extender_main.c",
+                    "ak_touch_hardware.c", "ak_touch_provider.c"]}
+
+
+def touch_inputs(spec: dict, out: Path) -> tuple[list, list, dict | None]:
+    if "touch_family" not in spec:
+        return [], [], None
+    configured = os.getenv("TOUCH_VENDOR_ROOT")
+    if not configured:
+        raise SystemExit("TOUCH_VENDOR_ROOT is required; run prepare_touch_vendor.py after accepting terms")
+    vendor = Path(configured).resolve()
+    proof_bytes = (vendor.parent / "vendor-input-evidence.json").read_bytes()
+    if hashlib.sha256(proof_bytes).hexdigest() != prepare_touch_vendor.INVENTORY_SHA256:
+        raise SystemExit("Touch vendor file inventory differs from the audited archive")
+    proof = json.loads(proof_bytes)
+    if proof.get("archive_sha256") != prepare_touch_vendor.ARCHIVE_SHA256 or \
+            proof.get("license_sha256") != prepare_touch_vendor.LICENSE_SHA256:
+        raise SystemExit("unverified Touch vendor materialization")
+    root = vendor / "output/files"
+    include_dirs = [root / "api/dspic/common", root / "api/dspic/features/acq",
+                    root / "api/dspic/features/scroller"]
+    if spec["touch_family"] == "ck":
+        libraries = [root / "lib/dspic/acq/libqtm_acq_dspic33ck_mp_ptg_0x004d.X.a",
+                     root / "lib/dspic/touch_key/libqtm_touch_key_dspic33ckmp_0x0002.X.a"]
+        if spec["touch_stage"] != "buttons":
+            libraries.append(root / "lib/dspic/scroller/libqtm_scroller_dspic33ckmp_0x000b.X.a")
+        config = configure_ck_touch.generate(spec["touch_stage"], out / "config")
+        include_dirs.append(config.parent)
+    else:
+        libraries = [root / "lib/dspic/acq/qtm_acq_dspic33ak_mp_0x0051.X.a",
+                     root / "lib/dspic/touch_key/qtm_touch_key_dspic33akmp_0x0002.X.a"]
+        if spec["touch_stage"] != "buttons":
+            libraries.append(root / "lib/dspic/scroller/qtm_scroller_dspic33akmp_0x000b.X.a")
+    expected = {entry["path"]: entry for entry in proof["files"]}
+    actual = []
+    for item in [*libraries, *(p for directory in include_dirs[:3] for p in directory.glob("*.h"))]:
+        relative = "package/" + item.relative_to(vendor).as_posix()
+        recorded = expected.get(relative)
+        if not recorded or sha256(item) != recorded["sha256"] or item.stat().st_size != recorded["size"]:
+            raise SystemExit(f"modified/missing pinned Touch input: {relative}")
+        actual.append({"file": relative, "sha256": recorded["sha256"], "size": recorded["size"]})
+    return include_dirs, libraries, {
+        "package": "@mchp-mcc/touch-library", "version": "4.4.0",
+        "archive_sha256": prepare_touch_vendor.ARCHIVE_SHA256, "stage": spec["touch_stage"],
+        "inputs": actual, "algorithms": "OFFICIAL_ACQUISITION_KEY_SCROLLER_ARCHIVES",
+        "redistribution": "GENERAL_RIGHTS_NOT_ASSERTED",
+        "raw_vendor_inputs": "LOCAL_BUILD_INPUTS_ONLY"}
 
 
 def sha256(path: Path) -> str:
@@ -103,10 +177,11 @@ def build(key: str) -> Path:
         raise SystemExit("CI checkout must equal the advertised source head")
     target = ROOT / "targets" / spec["directory"]
     common = [ROOT / "src/core/time.c", ROOT / "src/core/adc_math.c",
-              ROOT / "src/core/pwm_math.c", ROOT / "experimental/normal-port-extender/port_extender.c",
+              ROOT / "src/core/pwm_math.c", ROOT / "src/core/touch.c", ROOT / "experimental/normal-port-extender/port_extender.c",
               ROOT / "experimental/normal-port-extender/pe_spi_transport.c"]
     sources = [target / name for name in spec["sources"]] + common
     sources += [ROOT / name for name in spec.get("extra_sources", [])]
+    vendor_includes, vendor_libraries, vendor_proof = touch_inputs(spec, out)
     if key in ("mc", "mc-eval"):
         compiler, pack_root, bin2hex, linker, startup, system = mcu.resolve_xc32_toolchain(mcu.PIC32CM_TARGETS["mc"])
         arguments = [f"-mprocessor={spec['device']}", f"-mdfp={pack_root}"]
@@ -128,7 +203,8 @@ def build(key: str) -> Path:
                *["-D" + define for define in spec.get("defines", [])],
                "-I" + str(ROOT / "include"), "-I" + str(target),
                "-I" + str(ROOT / "experimental/normal-port-extender"),
-               *sources, "-Wl,-Map=" + str(elf.with_suffix(".map")), "-o", elf]
+               *["-I" + str(path) for path in vendor_includes],
+               *sources, *vendor_libraries, "-Wl,-Map=" + str(elf.with_suffix(".map")), "-o", elf]
     run(command)
     hex_command = [bin2hex, elf] if key in ("mc", "mc-eval") else [bin2hex, f"-mdfp={compiler_pack}", elf]
     run(hex_command)
@@ -147,7 +223,8 @@ def build(key: str) -> Path:
               "session_mode": "HOST_RESERVED_EVALUATION_SESSION" if "board" in spec else "BOARD_DURABLE_EPOCH_REQUIRED",
               "flash_programming": "NOT_RUN",
               "physical_hil": "NOT_RUN", "electrical_timing": "NOT_RUN",
-              "firmware_distribution": "LOCAL_EVALUATION_ARTIFACT",
+              "touch_vendor": vendor_proof,
+              "firmware_distribution": "LOCAL_BUILD_VENDOR_TERMS_APPLY" if vendor_proof else "LOCAL_EVALUATION_ARTIFACT",
               "host_tests": "SEPARATE_WORKFLOW_JOB", "image_sources": [p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.name for p in sources],
               "authority": [{"file": p.name, "sha256": sha256(p)} for p in authority],
               "artifacts": [{"file": p.name, "size": p.stat().st_size, "sha256": sha256(p)} for p in (elf, hex_file)],

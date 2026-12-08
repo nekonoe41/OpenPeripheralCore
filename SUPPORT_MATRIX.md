@@ -1,7 +1,8 @@
 # Support and verification matrix
 
 **OpenPeripheralCore v0.1.0 Development Preview**  
-Candidate review date: 2026-12-05 (Asia/Tokyo).
+Source scope reviewed: 2026-12-08 (Asia/Tokyo). Historical build results below
+retain their original scope; use the linked CI for the exact current commit.
 
 This file is the current summary of target scope and validation. The source
 contracts define behavior; a listed backend does not establish physical
@@ -10,7 +11,7 @@ compiler, device family pack (DFP), and actual exit status.
 
 ## Six native HAL backends
 
-| Key | Exact device | Compiler / DFP | Current candidate vendor compile/link |
+| Key | Exact device | Compiler / DFP | Last recorded native vendor compile/link |
 | --- | --- | --- | --- |
 | `q35` | PIC18F56Q35 | XC8 4.00 / PIC18F-Q_DFP 1.30.487 | PASS |
 | `ck` | dsPIC33CK256MP508 | XC-DSC 4.00 / dsPIC33CK-MP_DFP 1.16.521 | PASS |
@@ -19,7 +20,7 @@ compiler, device family pack (DFP), and actual exit status.
 | `mc` | PIC32CM1216MC00048 | XC32 6.00 / PIC32CM-MC_DFP 1.5.244 | PASS |
 | `gc` | PIC32CM5112GC00064 | XC32 6.00 / PIC32CM-GC00_DFP 1.0.27 | PASS |
 
-Compile/link results were reproduced for all six targets on this candidate.
+Compile/link results were reproduced for all six targets in the earlier preview.
 The initial public snapshot also passed [all six vendor CI jobs](https://github.com/nekonoe41/OpenPeripheralCore/actions/runs/47483566020).
 Use the [current vendor CI](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/vendor.yml)
 and [host CI](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/host.yml)
@@ -85,6 +86,37 @@ The generic engine estimate exceeds the existing screen's 128-element reference
 budget. This is not official device placement/routing or proof that all
 alternative designs are impossible. The failing screen remains part of the
 experiment. [Reproduce the checks](experimental/q35-cpu-less/README.md).
+
+## Peripheral Fabric and Touch source update
+
+The December 8 source update adds the following independently scoped modules.
+The public [Peripheral Fabric workflow](https://github.com/nekonoe41/OpenPeripheralCore/actions/workflows/peripheral-fabric.yml)
+records Linux/Windows replay results by commit. Host test counts describe the
+suite, not device qualification. The standard public host workflow also exercises
+the updated local I/O and Touch mock suite.
+
+| Module / exact profile | Checked-in validation | Target / physical boundary |
+| --- | --- | --- |
+| Portable CAN FD / ISO-TP | 206,822 C checks; Linux sanitizer; lengths 1..1500 and independent vectors | No exact-device CAN image, driver completion mapping, or physical bus result |
+| TC18 RCP over CAN FD | Differential complete-PDU/event/state traces for three configurations against whole-PDU FIFO delivery | No gPTP replacement, real I/O backend, measured latency or full protocol certification |
+| CK MCC CAN adapter | 428 Host checks against two pinned official interface headers | CK header/API evidence only; AK needs its own exact driver gate |
+| Independent Linux CAN peer | 16 required bidirectional comparisons with kernel ISO-TP over verified vcan | Virtual bus only; unavailable prerequisites are BLOCKED |
+| Virtual EEPROM | 20 transactions / 57 checks of the unchanged external TC18 model | No physical SPI/I2C slave, product-level EEPROM emulation or target firmware |
+| Ultrasonic ToF | Seven integer reference tests | No acquisition chain, physical distance result, target speedup or RAM claim |
+| Resource budget | Ten exact-arithmetic tests; capacity/reservation/core ownership explicit | Analytical necessary bounds, not measured WCET, linker fit or schedulability |
+| CK native Touch: dsPIC33CK256MP508 | Original adapters; buttons/slider/wheel source profiles; Host mocks | Vendor Touch 4.4.0 acquired separately; current public native-Touch vendor build NOT_RUN; HIL_NOT_RUN |
+| AK512 native Touch: dsPIC33AK512MPS506 | Original adapters; buttons/slider/wheel source profiles; Host mocks | Separate from AK128 native HAL; current public native-Touch vendor build NOT_RUN; HIL_NOT_RUN |
+| External MTCH2120 on CK | Independent I2C driver, clock/error tests and image source | Physical device, wiring, noise and sensing behavior NOT_RUN |
+
+The public evaluation packer keeps its existing three ordinary GPIO/PWM/ADC image
+profiles. Native Touch firmware and vendor payloads are not added to that bundle.
+Provider initialization and vendor acquisition calls are not proven bounded;
+Host checks do not establish calibration, position accuracy, startup WCET or
+electrical sensing. See the [Touch guide](experimental/normal-port-extender/touch/EVALUATION_JA.md).
+
+Archived FOC Lean proofs cover pinned pre-inverse-Clarke-fix machine words and a
+separate EtherCAT transition model. They do not certify newly linked corrected
+firmware or physical PWM safety. See the [exact proof boundary](docs/AK512_FOC_LAN9253_LEAN4.md).
 
 ## Environments and evidence
 

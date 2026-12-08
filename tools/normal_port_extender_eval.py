@@ -161,7 +161,7 @@ class EvalClient:
         self.session = session
         return result
 
-    def command(self, opcode: str, arg: int = 0, *, allow_expired=False) -> dict:
+    def command(self, opcode: str, arg: int = 0, *, allow_expired=False, allow_touch_unavailable=False) -> dict:
         if not self.session:
             raise RuntimeError("SESSION handshake is required")
         sequence = self.sequence + 1
@@ -171,9 +171,66 @@ class EvalClient:
                               and r["phase"] in ("applied", "failed"))
         # Even a failed native command may have consumed its sequence.
         self.sequence = max(self.sequence, result["accepted_sequence"])
+        if allow_touch_unavailable and opcode == "touch-sample" and result["phase"] == "failed" \
+                and result["status"] in ("busy", "touch-stale"):
+            return result
         if result["status"] != "ok" or result["phase"] != "applied" \
                 or (result["health"] != "ok" and not allow_expired):
             raise RuntimeError(f"{opcode} failed: {result}")
+        return result
+
+    def touch_capabilities(self) -> dict:
+        if not self.discovery or not self.discovery.get("touch"):
+            raise RuntimeError("this image has no configured Touch provider")
+        features, sensors, buttons, count = self.command("touch-caps")["data"]
+        if features & ~15 or not sensors or buttons & ~sensors or count > 4:
+            raise RuntimeError("invalid touch capabilities")
+        result = {"features": features, "sensor_mask": sensors, "button_mask": buttons,
+                  "raw_supported": bool(features & 8), "scrollers": []}
+        used = buttons
+        expected_features = 1 if buttons else 0
+        for index in range(count):
+            returned, kind, mask, bits = self.command("touch-caps", index + 1)["data"]
+            if returned != index or kind not in (1, 2) or not mask or mask & ~sensors \
+                    or mask & used or not 1 <= bits <= 16:
+                raise RuntimeError("invalid touch scroller capabilities")
+            used |= mask
+            expected_features |= 2 if kind == 1 else 4
+            result["scrollers"].append({"index": index, "kind": "slider" if kind == 1 else "wheel",
+                                        "sensor_mask": mask, "position_bits": bits})
+        if features & ~8 != expected_features:
+            raise RuntimeError("touch feature bits disagree with configured resources")
+        return result
+
+    def touch_snapshot(self, caps: dict) -> dict:
+        started = time.monotonic()
+        sample = self.command("touch-sample", allow_touch_unavailable=True)
+        if sample["status"] != "ok":
+            return {"available": False, "status": sample["status"],
+                    "hal_status": sample["hal_status"]}
+        generation, buttons, valid, published = sample["data"]
+        returned, masks_valid, calibrating, fault = self.command("touch-masks")["data"]
+        if returned != generation or masks_valid != valid or buttons & ~valid \
+                or buttons & ~caps["button_mask"] or (valid | calibrating | fault) & ~caps["sensor_mask"] \
+                or valid & (calibrating | fault):
+            raise RuntimeError("incoherent touch snapshot masks")
+        result = {"available": True, "generation": generation, "buttons": buttons,
+                  "valid_sensors": valid, "calibrating_sensors": calibrating, "fault_sensors": fault,
+                  "published_at_device_ticks": published, "scrollers": []}
+        for scroller in caps["scrollers"]:
+            gen, index, flags, position = self.command("touch-scroller", scroller["index"])["data"]
+            is_valid, detected = bool(flags & 1), bool(flags & 2)
+            if gen != generation or index != scroller["index"] or flags & ~3 \
+                    or detected and not is_valid or not detected and position \
+                    or position >= 1 << scroller["position_bits"] \
+                    or is_valid and valid & scroller["sensor_mask"] != scroller["sensor_mask"]:
+                raise RuntimeError("incoherent touch scroller snapshot")
+            result["scrollers"].append({"index": index, "kind": scroller["kind"],
+                                        "valid": is_valid, "detected": detected,
+                                        "position": position if is_valid and detected else None})
+        # Detail commands inspect the latched group. They do not refresh sampling
+        # time or claim the user's finger still occupies the recorded position.
+        result["host_read_duration_seconds"] = time.monotonic() - started
         return result
 
     def state(self) -> dict:
@@ -233,21 +290,30 @@ def demonstration(client: EvalClient, journal: Path, hold: float, lease_test: bo
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("probe", "demo", "lease-test"))
+    parser.add_argument("mode", choices=("probe", "demo", "lease-test", "touch"))
     parser.add_argument("--url", default="ftdi://ftdi:232h/1")
     parser.add_argument("--frequency", type=int, default=1000)
     parser.add_argument("--hold", type=float, default=10.0)
+    parser.add_argument("--samples", type=int, default=3, help="number of unarmed Touch snapshot groups")
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local/state")))
     parser.add_argument("--journal", type=Path, default=base / "OpenPeripheralCore/sessions.txt")
     args = parser.parse_args()
+    if not 1 <= args.samples <= 100:
+        parser.error("samples must be 1..100")
     if not 0 <= args.hold <= 300:
         parser.error("hold must be 0..300 seconds")
     link = None
     try:
         link = Ft232hLink(args.url, args.frequency)
         client = EvalClient(link)
-        result = client.hello() if args.mode == "probe" else demonstration(
-            client, args.journal, args.hold, args.mode == "lease-test")
+        if args.mode == "touch":
+            client.start(args.journal)
+            caps = client.touch_capabilities()
+            result = {"touch_capabilities": caps,
+                      "snapshots": [client.touch_snapshot(caps) for _ in range(args.samples)]}
+        else:
+            result = client.hello() if args.mode == "probe" else demonstration(
+                client, args.journal, args.hold, args.mode == "lease-test")
         print(json.dumps({"result": "PASS", "observations": result,
                           "physical_output_measurement": "USER_REQUIRED"}, indent=2))
     except (Exception, KeyboardInterrupt) as exc:

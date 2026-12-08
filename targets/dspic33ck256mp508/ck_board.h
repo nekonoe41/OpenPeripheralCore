@@ -10,8 +10,13 @@
  * Confirm the real oscillator, pinout, voltage domain, and peripheral wiring
  * before flash/HIL.
  */
+#if defined(CK_NATIVE_TOUCH)
+#define CK_FOSC_HZ UINT32_C(32000000)
+#define CK_FCY_HZ UINT32_C(16000000)
+#else
 #define CK_FOSC_HZ UINT32_C(8000000)
 #define CK_FCY_HZ UINT32_C(4000000)
+#endif
 
 /* Opaque board token reserved for the SPI1 software chip-select on RD2. */
 #define CK_GPIO_SPI_CS ((mcu_hal_gpio_t)UINT16_C(0x0100))

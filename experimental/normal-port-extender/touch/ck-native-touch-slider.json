@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "id": "ck-native-touch-slider",
+  "target": "dsPIC33CK256MP508",
+  "board": "DM330030 Rev2.0",
+  "stage": "slider",
+  "vendor_package": "@mchp-mcc/touch-library",
+  "vendor_version": "4.4.0",
+  "vendor_sha256": "c3346ca3d101f691dc06a5b922013750b482c239d7e530f3d7a76809e3f38763",
+  "node_count": 5,
+  "scroller_count": 1,
+  "position_bits": 8,
+  "scan_period_us": 20000,
+  "acquisition_timeout_us": 100000,
+  "max_age_us": 100000,
+  "threshold": 20,
+  "charge_share_delay": 64,
+  "oversampling": 64,
+  "digital_gain": 1,
+  "partner_an": 10,
+  "partner_connection": "LEFT UNCONNECTED",
+  "shield_an": 2,
+  "driven_shield_plus": false,
+  "clock": {
+    "frc_hz": 8000000,
+    "pll_pre": 1,
+    "pll_feedback": 64,
+    "pll_post1": 4,
+    "pll_post2": 2,
+    "fpllo_hz": 64000000,
+    "fosc_hz": 32000000,
+    "fcy_hz": 16000000,
+    "ccp9_prescale": 16,
+    "tick_hz": 1000000
+  },
+  "exclusive_resources": [
+    "ADC shared core and module configuration",
+    "PTG",
+    "DMA1",
+    "DMA2",
+    "DMA3",
+    "SCCP3",
+    "SCCP4",
+    "PTG0 interrupt",
+    "touch and shield PPS",
+    "MCCP9 monotonic (Extender)"
+  ],
+  "disabled_capabilities": [
+    "PE_CAP_ADC"
+  ],
+  "touch_wires": [
+    {
+      "role": "button_1",
+      "board": "QT7",
+      "electrode_connector": "J1",
+      "electrode_pin": 4,
+      "electrode_net": "Y-LINE-1",
+      "host_connector": "J1",
+      "host_pin": 5,
+      "port": "RC0",
+      "rp": 48,
+      "mcu_package_pin": 15,
+      "an": 12
+    },
+    {
+      "role": "button_2",
+      "board": "QT7",
+      "electrode_connector": "J1",
+      "electrode_pin": 10,
+      "electrode_net": "Y-LINE-0",
+      "host_connector": "J1",
+      "host_pin": 12,
+      "port": "RC6",
+      "rp": 54,
+      "mcu_package_pin": 30,
+      "an": 17
+    },
+    {
+      "role": "slider_0",
+      "board": "QT7",
+      "electrode_connector": "J1",
+      "electrode_pin": 7,
+      "electrode_net": "Y-LINE-2",
+      "host_connector": "J1",
+      "host_pin": 17,
+      "port": "RC3",
+      "rp": 51,
+      "mcu_package_pin": 33,
+      "an": 15
+    },
+    {
+      "role": "slider_1",
+      "board": "QT7",
+      "electrode_connector": "J1",
+      "electrode_pin": 8,
+      "electrode_net": "Y-LINE-3",
+      "host_connector": "J1",
+      "host_pin": 19,
+      "port": "RD10",
+      "rp": 74,
+      "mcu_package_pin": 38,
+      "an": 18
+    },
+    {
+      "role": "slider_2",
+      "board": "QT7",
+      "electrode_connector": "J1",
+      "electrode_pin": 9,
+      "electrode_net": "Y-LINE-4",
+      "host_connector": "J1",
+      "host_pin": 28,
+      "port": "RD11",
+      "rp": 75,
+      "mcu_package_pin": 36,
+      "an": 19
+    }
+  ],
+  "button_mask": 3,
+  "scrollers": [
+    {
+      "kind": "slider",
+      "sensor_mask": 28,
+      "position_bits": 8,
+      "electrodes": 3
+    }
+  ],
+  "physical_hil": "NOT_RUN",
+  "electrical_timing": "NOT_RUN",
+  "conditions": [
+    "Both mikroBUS sockets empty",
+    "All op amps and DACs disabled",
+    "3.3 V only; short electrode jumpers and common ground",
+    "Electrode-board ID/VCC/LED pins disconnected",
+    "Use QT7 slider; QT1 self-cap board supplies wheel only"
+  ]
+}

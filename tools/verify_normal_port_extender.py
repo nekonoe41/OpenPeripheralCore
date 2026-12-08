@@ -33,7 +33,7 @@ def main():
         flags = ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-g"] if args.sanitize else []
         run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", *flags,
              "-I", ROOT / "include", "-I", ROOT / "experimental/normal-port-extender",
-             ROOT / "src/core/time.c", ROOT / "src/core/adc_math.c",
+             ROOT / "src/core/time.c", ROOT / "src/core/adc_math.c", ROOT / "src/core/touch.c",
              ROOT / "experimental/normal-port-extender/port_extender.c",
              ROOT / "experimental/normal-port-extender/pe_spi_transport.c", test, "-o", exe])
         run([exe])
@@ -55,7 +55,7 @@ def main():
                         "targets/dspic33ck256mp508/ck_hal.c", "targets/dspic33ck256mp508/ck_pwm.c",
                         "experimental/normal-port-extender/port_extender.c",
                         "experimental/normal-port-extender/pe_spi_transport.c",
-                        "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c"],
+                        "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c", "src/core/touch.c"],
         },
         "ak": {
             "includes": ["tests/port_extender/ak_mock", "targets/dspic33ak128mc105"],
@@ -65,7 +65,7 @@ def main():
                         "tests/port_extender/ak_mock_registers.c", "tests/port_extender/ak_register_driver.c",
                         "experimental/normal-port-extender/port_extender.c",
                         "experimental/normal-port-extender/pe_spi_transport.c",
-                        "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c"],
+                        "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c", "src/core/touch.c"],
         },
     }
     driver_tests["mc-eval"] = {**driver_tests["mc"],
@@ -92,7 +92,20 @@ def main():
                     "tests/port_extender/ak106_mock_registers.c", "tests/port_extender/ak106_register_driver.c",
                     "experimental/normal-port-extender/port_extender.c",
                     "experimental/normal-port-extender/pe_spi_transport.c",
-                    "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c"],
+                    "src/core/time.c", "src/core/adc_math.c", "src/core/pwm_math.c", "src/core/touch.c"],
+    }
+    driver_tests["mtch2120"] = {
+        "includes": [], "defines": ["-DTEST_MTCH2120_BRIDGE"],
+        "sources": ["tests/port_extender/test_mtch2120.c",
+                    "experimental/normal-port-extender/touch/mtch2120.c",
+                    "experimental/normal-port-extender/touch/pe_mtch2120.c",
+                    "src/core/touch.c", "src/core/time.c"],
+    }
+    driver_tests["ck-mtch2120-i2c"] = {
+        "includes": ["tests/port_extender/ck_mtch2120_mock", "targets/dspic33ck256mp508"],
+        "defines": [],
+        "sources": ["tests/port_extender/ck_mtch2120_test_i2c.c",
+                    "targets/dspic33ck256mp508/ck_mtch2120_i2c.c", "src/core/time.c"],
     }
     for name, spec in driver_tests.items():
         exe = out / (name + "_driver" + ("_sanitized" if args.sanitize else ""))

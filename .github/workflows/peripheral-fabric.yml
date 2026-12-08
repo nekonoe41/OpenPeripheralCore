@@ -1,0 +1,184 @@
+name: Peripheral Fabric
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - experimental/peripheral-fabric/**
+      - experimental/virtual-device/**
+      - experimental/ultrasonic-tof/**
+      - tools/fabric_budget.py
+      - tests/host/test_fabric_budget.py
+      - .github/workflows/peripheral-fabric.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Resource and ToF reference checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests/host -p test_fabric_budget.py -v
+          python3 -m unittest discover -s experimental/ultrasonic-tof -p 'test_*.py' -v
+      - name: Portable transport and sanitizer
+        working-directory: experimental/peripheral-fabric
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -UNDEBUG -Iinclude src/vhrc_can_transport.c tests/test_can_transport.c -o build/test_can_transport
+          build/test_can_transport | tee build/can_core.log
+          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -Wall -Wextra -Werror -UNDEBUG -Iinclude src/vhrc_can_transport.c tests/test_can_transport.c -o build/test_can_sanitized
+          ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/test_can_sanitized | tee build/can_sanitized.log
+      - name: Read pinned TC18 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: MicrochipTech/tc18-rcp-simulator
+          ref: 9995c9526a13ea3bb8559a85e3de598a7201f800
+          path: build/tc18-dependency
+          persist-credentials: false
+      - name: RCP differential, peripheral audit, virtual EEPROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experimental/peripheral-fabric/targets/tc18_rcp/check_transport.py --source-dir build/tc18-dependency
+          python3 experimental/peripheral-fabric/targets/tc18_rcp/check_host.py --source-dir build/tc18-dependency
+          python3 experimental/virtual-device/check_host.py --source-dir build/tc18-dependency
+      - name: Read pinned MCC headers
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: microchip-pic-avr-examples/dspic33ck-curiosity-canfd
+          ref: 06a7943e1c114f5853f7eab8d959fb4bbb57c98f
+          path: build/mcc-can-dependency
+          persist-credentials: false
+      - name: MCC adapter and independent virtual CAN peer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experimental/peripheral-fabric/targets/dspic_can/check_host.py --source-dir build/mcc-can-dependency
+          sudo modprobe vcan
+          sudo ip link add dev pcf0 type vcan
+          trap 'sudo ip link delete dev pcf0' EXIT
+          sudo ip link set dev pcf0 mtu 72 up
+          python3 experimental/peripheral-fabric/targets/linux_can/check_host.py --interface pcf0
+      - name: Collect replay evidence
+        if: always()
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path('.')
+          reports = sorted(root.glob('experimental/peripheral-fabric/build/*.json'))
+          reports += list(root.glob('build/virtual_sensor_host.json'))
+          logs = sorted(root.glob('experimental/peripheral-fabric/build/*.log'))
+          result = {'source_commit': os.environ['SOURCE_COMMIT'],
+                    'scope': 'HOST_AND_VIRTUAL_CAN_ONLY', 'hardware_tested': False,
+                    'reports': {str(p): json.loads(p.read_text(encoding='utf-8')) for p in reports},
+                    'logs': {str(p): p.read_text(encoding='utf-8') for p in logs}}
+          out = root / 'build/peripheral-fabric-evidence.json'
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+          PYCODE
+      - name: Preserve JSON evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: peripheral-fabric-linux-evidence
+          path: build/peripheral-fabric-evidence.json
+          retention-days: 30
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python
+      - name: Portable transport and Python references
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests/host -p test_fabric_budget.py -v
+          python -m unittest discover -s experimental/ultrasonic-tof -p 'test_*.py' -v
+          cd experimental/peripheral-fabric
+          mkdir -p build
+          gcc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -UNDEBUG -Iinclude src/vhrc_can_transport.c tests/test_can_transport.c -o build/test_can_transport.exe
+          build/test_can_transport.exe | tee build/can_core.log
+      - name: Read pinned TC18 source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        env:
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: 'false'
+          GIT_CONFIG_KEY_1: core.eol
+          GIT_CONFIG_VALUE_1: lf
+        with:
+          repository: MicrochipTech/tc18-rcp-simulator
+          ref: 9995c9526a13ea3bb8559a85e3de598a7201f800
+          path: build/tc18-dependency
+          persist-credentials: false
+      - name: RCP differential, peripheral audit, virtual EEPROM
+        shell: msys2 {0}
+        env:
+          CC: gcc
+        run: |
+          set -euo pipefail
+          python experimental/peripheral-fabric/targets/tc18_rcp/check_transport.py --source-dir build/tc18-dependency
+          python experimental/peripheral-fabric/targets/tc18_rcp/check_host.py --source-dir build/tc18-dependency
+          python experimental/virtual-device/check_host.py --source-dir build/tc18-dependency
+      - name: Read pinned MCC headers
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: microchip-pic-avr-examples/dspic33ck-curiosity-canfd
+          ref: 06a7943e1c114f5853f7eab8d959fb4bbb57c98f
+          path: build/mcc-can-dependency
+          persist-credentials: false
+      - name: MCC adapter
+        shell: msys2 {0}
+        env:
+          CC: gcc
+        run: python experimental/peripheral-fabric/targets/dspic_can/check_host.py --source-dir build/mcc-can-dependency
+      - name: Collect replay evidence
+        if: always()
+        shell: msys2 {0}
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path('.')
+          reports = sorted(root.glob('experimental/peripheral-fabric/build/*.json'))
+          reports += list(root.glob('build/virtual_sensor_host.json'))
+          logs = sorted(root.glob('experimental/peripheral-fabric/build/*.log'))
+          result = {'source_commit': os.environ['SOURCE_COMMIT'],
+                    'scope': 'HOST_ONLY', 'hardware_tested': False,
+                    'reports': {str(p): json.loads(p.read_text(encoding='utf-8')) for p in reports},
+                    'logs': {str(p): p.read_text(encoding='utf-8') for p in logs}}
+          out = root / 'build/peripheral-fabric-evidence.json'
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+          PYCODE
+      - name: Preserve JSON evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: peripheral-fabric-windows-evidence
+          path: build/peripheral-fabric-evidence.json
+          retention-days: 30
+          if-no-files-found: error
