@@ -45,6 +45,50 @@ Exercise Windows and Linux host paths, vendor bootstrap reproducibility, and
 source-ZIP operation. Additional MCU support requests are welcome through
 [Issues](https://github.com/nekonoe41/OpenPeripheralCore/issues).
 
+## Experimental waveform capture and binary verification
+
+Evaluate an embedded engineering capture reference, beginning with a
+single-channel triggered analog trace on a dsPIC33AK device and a portable,
+host-tested capture contract. A hardware-timestamped digital input is an
+optional follow-on, not a multi-channel logic analyzer claim. The first
+demonstration should publish reproducible setup, raw captures, trigger and
+overrun behavior, and exact-board wiring. Acquisition rate, firmware processing
+cost, and host transfer throughput are distinct measurements.
+
+An independent track will investigate Lean 4 equivalence for one bounded
+integer post-processing leaf from a linked image, with explicit ISA, ABI and
+memory assumptions. Only if a tuned compiler baseline leaves a measurable
+bottleneck should an isolated, verified rewrite be considered for hardware.
+Unknown instructions, unverified proof or changes beyond the designated bytes
+must reject the rewrite. Compare repeatable cycles and end-to-end impact on the
+same board. Do not rewrite interrupt handlers, startup, or I/O register access.
+
+This is exploratory work. It adds no supported HAL API, hardware qualification,
+performance claim, or runtime patching to the Development Preview. Keep the
+workflow reusable across device families only where a second target proves it.
+
+### 90-day experiments, ordered by evidence
+
+1. **Board bring-up:** reproduce one analog trigger-before/after capture on
+   the exact off-the-shelf dsPIC33AK kit. Validate buffer ownership at
+   DMA stop/rearm and force an overrun; no valid but torn frame may be emitted.
+   Start with capture then drain and keep the oscilloscope as a reference.
+2. **Prove and measure useful compute:** use min/max only as an initial
+   proof check. Compare realistic fixed-point DSP kernels against a tuned
+   compiler baseline and choose a measured bottleneck. Require both
+   equivalence and meaningful measured improvement; a no-speedup result
+   is acceptable and does not delay the capture reference.
+3. **Prove portability:** replay the capture contract and proof-artifact
+   workflow on one PIC32CM target; model its own ISA/ABI. A single digital
+   edge overlay is optional after analog validation; require measured
+   alignment and explicit desynchronization detection rather than
+   pairing separate streams by slot number.
+
+Proposed adoption signal after qualification: an independent engineer
+captures their own event on a Microchip evaluation board and can repeat it
+from the published wiring and replay instructions. These are milestones,
+not confirmed HIL, performance, device coverage, or release dates.
+
 ## Release discipline
 
 Use manually reviewed snapshots, Semantic Versioning, changelog entries, and
