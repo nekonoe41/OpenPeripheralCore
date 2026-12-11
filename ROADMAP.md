@@ -45,6 +45,14 @@ Exercise Windows and Linux host paths, vendor bootstrap reproducibility, and
 source-ZIP operation. Additional MCU support requests are welcome through
 [Issues](https://github.com/nekonoe41/OpenPeripheralCore/issues).
 
+## Experimental dsPIC audio
+
+Evaluate a portable IIR processing example for dsPIC33AK behind a standalone
+audio adapter, without changing the peripheral HAL contract. Qualify numerical
+behavior and reproducible builds first, then measure DMA/clock recovery and
+worst-case processing time on the exact board before making real-time or
+hardware-support claims. Publish only a reviewed, license-cleared snapshot.
+
 ## Release discipline
 
 Use manually reviewed snapshots, Semantic Versioning, changelog entries, and
